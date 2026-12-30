@@ -58,9 +58,21 @@ if (args[0] === "--verify") {
 	const pending = [];
 	for (const dir of targets) if (!(await published(read(dir)))) pending.push(dir);
 	if (!pending.length) console.log("Nothing to publish.");
+	// One package that cannot publish must not block the others or the collection.
+	const failed = [];
 	for (const dir of pending) {
 		const { name, version } = read(dir);
 		console.log(`${args[0] === "--plan" ? "would publish" : "publishing"} ${name}@${version}`);
-		if (args[0] !== "--plan") execFileSync("npm", ["publish"], { cwd: path.join(root, dir), stdio: "inherit" });
+		if (args[0] === "--plan") continue;
+		try {
+			execFileSync("npm", ["publish"], { cwd: path.join(root, dir), stdio: "inherit" });
+		} catch (error) {
+			console.error(`${name}@${version}: ${error.message}`);
+			failed.push(`${name}@${version}`);
+		}
+	}
+	if (failed.length) {
+		console.error(`Failed to publish: ${failed.join(", ")}`);
+		process.exitCode = 1;
 	}
 }
