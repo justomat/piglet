@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/piglet",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "A collection of Pi packages: long-term memory, side questions, a context view, a /doctor command, heads-up warnings, a quiet footer and virtual models. Install all together or one by one.",
   "type": "module",
   "license": "MIT",
@@ -75,6 +75,10 @@
     "packages/pi-rewind/README.md",
     "packages/pi-rewind/CHANGELOG.md",
     "packages/pi-rewind/LICENSE",
+    "packages/pi-rex-inspector/package.json",
+    "packages/pi-rex-inspector/src/",
+    "packages/pi-rex-inspector/README.md",
+    "packages/pi-rex-inspector/LICENSE",
     "packages/pi-virtual-model/package.json",
     "packages/pi-virtual-model/src/",
     "packages/pi-virtual-model/README.md",
@@ -89,6 +93,7 @@
       "./packages/pi-memory/dist/index.ts",
       "./packages/pi-quiet-footer/src/index.ts",
       "./packages/pi-rewind/extensions/rewind.ts",
+      "./packages/pi-rex-inspector/src/index.ts",
       "./packages/pi-virtual-model/src/index.ts"
     ],
     "skills": [

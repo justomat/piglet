@@ -1,0 +1,40 @@
+{
+  "name": "@geraldi/pi-rex-inspector",
+  "version": "0.1.0",
+  "description": "Pi extension that lets pi-subagents open its run inspector in a Rex pane.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-rex-inspector"
+  },
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-rex-inspector#readme",
+  "bugs": {
+    "url": "https://github.com/justomat/piglet/issues"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "author": "justomat"
+}
