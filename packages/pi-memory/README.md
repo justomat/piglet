@@ -58,6 +58,10 @@ Do not install `pi-observational-memory` or `pi-sleep-agent` with this package. 
 | `/sleep promote <id>` | Make a provisional record permanent |
 | `/sleep refuse <id>` | Mark a provisional record as wrong |
 | `/sleep doctor` | Report duplicate, stale and contradicting records |
+| `# <note>` | Save a one-line note to the buffer as a user preference. No model turn runs |
+| `#<kind> <note>` | Same, with a kind: `#pref`, `#warn`, `#proc` or `#fact` (also the long names, and `#warn: ...`) |
+
+A `#` note must be one line and start with `#` and then a space, or with `#` and one of the kind names above. Anything else goes to the model as a normal prompt: `##`, `#!`, `#123 fix this`, `#tag ...`, an empty `#`, and pasted text with more than one line. A note goes to the buffer like any other capture, so it reaches permanent memory only after the dream pass and `/sleep promote`.
 
 The `sleep` skill tells the agent how to use the sleep CLI.
 

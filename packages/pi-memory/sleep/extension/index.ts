@@ -24,6 +24,9 @@
 //
 // Nothing is ever written to stdout and no handler throws: this runs inside the agent loop. T2 is
 // never written from here; durable memory changes only through the human's promote command.
+//
+// One input is intercepted instead of copied: a `#` quick note (see parseQuickNote) goes to T0 as a
+// user note, the same write as `/sleep capture`, and no model turn runs for it.
 import { execFile, spawn } from "node:child_process";
 import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, realpathSync, renameSync, statSync } from "node:fs";
 import os from "node:os";
@@ -226,6 +229,40 @@ function wakeArgs() {
   return ["sleep", ...extra];
 }
 
+// Kind prefixes a quick note may carry, mapped to store.KINDS.
+const QUICK_NOTE_KINDS = {
+  fact: "fact",
+  pref: "preference",
+  preference: "preference",
+  proc: "procedure",
+  procedure: "procedure",
+  warn: "warning",
+  warning: "warning",
+};
+
+/**
+ * The `#` quick note, Claude Code style. Returns { kind, text } or null (null = a normal prompt).
+ *
+ * The rule, chosen so a prompt that only mentions a `#` is never swallowed:
+ *   - one line only (trailing whitespace ignored), and the very first character is `#`;
+ *   - `# <text>`: `#`, whitespace, then text -> kind preference (same default as /sleep capture);
+ *   - `#<kind> <text>` or `#<kind>: <text>`, kind one of QUICK_NOTE_KINDS (any case);
+ *   - anything else is a prompt: `#`, `##`, `#!`, `#123 ...` (issue refs), `#tag ...`, an empty note,
+ *     leading whitespace, or more than one line (pasted markdown).
+ */
+export function parseQuickNote(input) {
+  if (typeof input !== "string") return null;
+  const line = input.trimEnd();
+  if (!line.startsWith("#") || /[\r\n]/.test(line)) return null;
+  const prefixed = /^#([A-Za-z]+)(?::\s*|\s+)(\S.*)$/.exec(line);
+  if (prefixed) {
+    const kind = QUICK_NOTE_KINDS[prefixed[1].toLowerCase()];
+    return kind ? { kind, text: prefixed[2].trim() } : null;
+  }
+  const plain = /^#\s+(\S.*)$/.exec(line);
+  return plain ? { kind: "preference", text: plain[1].trim() } : null;
+}
+
 export default function sleep(pi, options = {}) {
   // tool_execution_end carries no arguments, so the path is mapped from the start event. Only the
   // path is kept: start args of a write/edit call hold a whole file body, and holding up to 512 of
@@ -282,14 +319,37 @@ export default function sleep(pi, options = {}) {
     await loadBlock(ctx);
   });
 
+  // A `#` quick note: one explicit write to T0, then "handled" so no model turn runs. Awaited, unlike
+  // the prompt copy below: the person asked for this write and the notify reports its id.
+  async function saveQuickNote(quick, ctx) {
+    const args = ["capture", "--text=" + quick.text, "--source", "user", "--kind", quick.kind];
+    const session = sessionId(ctx);
+    if (session) args.push("--session", session);
+    if (ctx?.cwd) args.push("--cwd", ctx.cwd);
+    const out = await sleepctl(args, 10000);
+    const text = (out.stdout || out.stderr || out.reason || "no output").trim();
+    const id = /^OK\s+(\S+)/m.exec(text)?.[1] || "";
+    // The kind and the size, never the words: this log is not redacted.
+    note("quicknote", `kind=${quick.kind} chars=${quick.text.length} ok=${out.ok} id=${id || "-"}`);
+    try {
+      if (out.ok && id) ctx?.ui?.notify?.(`memory: saved ${quick.kind} note ${id}`, "info");
+      else ctx?.ui?.notify?.(`memory: note not saved: ${text.split("\n")[0].slice(0, 200)}`, "error");
+    } catch { /* a missing UI must not turn a saved note into a model turn */ }
+    return { action: "handled" };
+  }
+
   // The human's own words -> T0 source=user (the counterpart of UserPromptSubmit on the Claude side).
   // This handler copies, it never intercepts: returning nothing means "continue". The capture is not
   // awaited: the buffer feeds a later consolidation, and making a person wait up to 8s for a python
-  // spawn before their turn starts is a tax with no return.
+  // spawn before their turn starts is a tax with no return. The one exception is a `#` quick note,
+  // handled here and not copied, so the note is not also captured as a prompt.
   pi.on("input", (event, ctx) => {
     if (DISABLED()) return;
     const src = typeof event?.source === "string" ? event.source : "";
     if (src === "extension") return; // a message an extension placed is not the human's own words
+    const hasImages = Array.isArray(event?.images) && event.images.length > 0;
+    const quick = hasImages ? null : parseQuickNote(event?.text);
+    if (quick) return saveQuickNote(quick, ctx);
     const text = typeof event?.text === "string" ? event.text.trim() : "";
     if (!text) return;
     void runHook("capture", {
