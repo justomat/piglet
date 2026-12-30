@@ -1,0 +1,89 @@
+{
+  "name": "@geraldi/pi-memory",
+  "version": "0.4.0",
+  "description": "Tiered observational memory with a daily dream cycle for Pi: in-session observations and reflections, cross-session provisional memory, and human-approved permanent memory. Windows, macOS and Linux.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Geraldi Sutanto",
+  "homepage": "https://github.com/justomat/pi-memory#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justomat/pi-memory.git"
+  },
+  "bugs": {
+    "url": "https://github.com/justomat/pi-memory/issues"
+  },
+  "keywords": [
+    "pi",
+    "pi-agent",
+    "pi-package",
+    "pi-extension",
+    "memory",
+    "observational-memory",
+    "compaction",
+    "sleep",
+    "dream"
+  ],
+  "pi": {
+    "extensions": [
+      "./dist/index.ts"
+    ],
+    "skills": [
+      "./sleep/skills"
+    ]
+  },
+  "files": [
+    "dist/",
+    "src/",
+    "observational/src/",
+    "observational/README.md",
+    "observational/LICENSE",
+    "observational/docs/",
+    "sleep/extension/index.ts",
+    "sleep/skills/sleep/SKILL.md",
+    "sleep/sleep.py",
+    "sleep/pi-nightly.py",
+    "sleep/recall-mcp.py",
+    "sleep/sleepkit/*.py",
+    "sleep/prompts/*.md",
+    "sleep/replay/tasks.json",
+    "sleep/README.md",
+    "sleep/LICENSE",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && npm run test:py",
+    "test:py": "cd sleep && python3 -m unittest discover -s tests -q",
+    "prepack": "npm run build",
+    "pack:check": "npm pack --dry-run"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-agent-core": "^1.12.0",
+    "@earendil-works/pi-ai": "^1.12.0",
+    "@earendil-works/pi-coding-agent": "^1.12.0",
+    "@earendil-works/pi-tui": "^1.12.0",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.28.2",
+    "typebox": "^1.1.38",
+    "typescript": "^5.8.0",
+    "vitest": "^4.1.5"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "os": [
+    "darwin",
+    "linux",
+    "win32"
+  ]
+}

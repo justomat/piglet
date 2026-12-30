@@ -1,0 +1,199 @@
+name: build-and-release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      # A tag pushed by hand satisfies the idempotency check below, which used to
+      # skip BOTH the Release and the npm publish. Set this to publish a version
+      # whose tag already exists on the remote.
+      force_publish:
+        description: 'Publish even though the v<version> tag already exists'
+        type: boolean
+        default: false
+
+# GitHub Release + tag creation need write access to the repo. npm publish takes
+# whichever of two credentials the repo has, in this order:
+#   the NPM_TOKEN secret, when it is set (an automation token, so no 2FA prompt);
+#   npm Trusted Publishing (OIDC), when it is not.
+#
+# Both are kept working because the failure mode is silent. The first real run of
+# this step (0.8.24, 2026-11-16) answered `404 Not Found - PUT .../pi-sleep-agent`
+# on a package that plainly exists, and the cause was in this file: the job held
+# only `contents: write`, so the runner could not mint the OIDC token, and
+# `setup-node` pins Node 22 whose npm 10 cannot perform the exchange either. The
+# registry reports both as a package that does not exist.
+#
+# So: `id-token: write` stays granted below, and the publish step installs npm
+# 11.5.1+ before it runs. Where the OIDC path is used, the one-time npmjs.com side
+# (package -> Settings -> Trusted Publisher) has to name this repository and this
+# workflow file; the token path needs no such setting, only the secret.
+#
+# Every push to main publishes a real version: the run bumps the patch number,
+# commits it, tags it, opens a GitHub Release and publishes to `latest`. A dev
+# build that keeps the number and hides behind a `dev` dist-tag was removed on
+# request: releases are normal versioning, and each commit is one release. The
+# bump commit re-triggers this workflow, so the release job exits early when the
+# head commit is the bump itself (see the guard on the "version" step).
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  build:
+    name: Build, test, lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # Pin ruff to the version the repo is validated against. `ruff` unpinned
+      # tracks the latest on PyPI, whose default rule set can grow (e.g. UP031
+      # percent-format) and break CI on a passing tree. bump this in lockstep
+      # with the local checkout.
+      - name: Install ruff (lint dependency)
+        run: pip install ruff==0.15.13
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate (tests + lint + pack)
+        run: npm run validate
+
+  release:
+    name: Tag, release, publish
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      released: ${{ steps.tag.outputs.released }}
+      publish: ${{ steps.tag.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Bump the version
+        id: version
+        run: |
+          # The head commit already being the bump would re-trigger this workflow
+          # forever, so the bump commit is the one commit that does not release.
+          if git log -1 --format=%s | grep -q '\[release\]'; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Head commit is the release bump; nothing to publish."
+            exit 0
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+          # npm publish reads the version from package.json and ignores any variable
+          # this step exports, so the bump has to land in the file itself and be
+          # committed: the tag, the Release and the tarball's manifest all read it.
+          # Rewrite the one line rather than JSON.stringify the whole file, which
+          # would reformat the manifest and turn a bump into a whole-file diff.
+          # shellcheck disable=SC2016  # $1 is node's, not the shell's
+          node -e '
+            const fs = require("fs");
+            const raw = fs.readFileSync("package.json", "utf8");
+            const m = raw.match(/"version"\s*:\s*"(\d+)\.(\d+)\.(\d+)"/);
+            if (!m) { console.error("no version line to bump"); process.exit(1); }
+            const next = m[1] + "." + m[2] + "." + (Number(m[3]) + 1);
+            fs.writeFileSync("package.json",
+              raw.replace(/("version"\s*:\s*")[^"]*(")/, "$1" + next + "$2"));
+            console.log(next);
+          '
+          VER=$(node -p "require('./package.json').version")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          # The version in package.json has to survive this run: the tag and the Release
+          # point at a commit, and the next push must not re-bump the number this run
+          # already shipped. Commit the one-line bump and push it back to main. That
+          # push re-triggers this workflow on the [release] commit, which the guard
+          # above skips, so the loop stops after one extra no-op run.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json
+          git commit -m "chore(release): v$VER [release]"
+          git push origin HEAD:main
+      - name: Create and push v<version> tag
+        id: tag
+        if: steps.version.outputs.skip != 'true'
+        run: |
+          TAG="v${{ steps.version.outputs.version }}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # A tag can already exist: a re-run of the same commit, or a race between
+          # two runs, would otherwise die on `fatal: tag already exists` after the
+          # bump commit was already pushed. Creating it is idempotent; the tag and
+          # the Release it points at are the same either way.
+          if git ls-remote --tags origin "$TAG" | grep -q "$TAG"; then
+            echo "Tag $TAG already on the remote; reusing it."
+          else
+            git tag "$TAG"
+            git push origin "$TAG"
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # Publishing and the Release ride together now: every run that got past
+          # the bump guard is a real version. force_publish only exists to re-publish
+          # a number whose tag is already on the remote, which the npm already-live
+          # guard and gh's idempotent release create both tolerate.
+          if [ "${{ steps.version.outputs.skip }}" = "true" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            echo "bump commit; nothing to publish."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Create GitHub Release
+        id: release
+        if: steps.tag.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.tag.outputs.tag }}" \
+            --repo "${{ github.repository }}" \
+            --title "pi-sleep-agent ${{ steps.version.outputs.version }}" \
+            --notes "Release ${{ steps.version.outputs.version }} of pi-sleep-agent." \
+            || echo "release already exists; continuing."
+      - uses: actions/setup-node@v4
+        if: steps.tag.outputs.publish == 'true'
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+      - name: Publish to npm (skip only when the registry already serves the version)
+        if: steps.tag.outputs.publish == 'true'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          # Always `latest`: every run that reaches here is a shipped version, and a
+          # version that hides behind a `dev` tag is exactly what was removed.
+          DIST_TAG: latest
+          # A stored automation token wins when the repo has one, because the
+          # trusted publisher on npmjs.com is a one-time setting outside this
+          # repo and cannot be created from here. With the secret absent the step
+          # falls through to OIDC, which needs no secret at all.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          # OIDC exchange needs npm 11.5.1+; the setup-node above pins Node 22,
+          # which ships npm 10, so the publish runs on an explicitly newer CLI.
+          # Without this the registry answers 404 on a package that exists, which
+          # is the failure this step's first real run produced.
+          npm install -g npm@^11.5.1
+          npm --version
+          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then
+            echo "auth: stored NPM_TOKEN secret"
+          else
+            echo "auth: npm Trusted Publishing (OIDC); no secret configured"
+          fi
+          # registry-viewer can lag behind the write. An E404 on a version that
+          # IS live would otherwise send us into a publish that fails the run.
+          for i in 1 2 3; do
+            if npm view "pi-sleep-agent@$VERSION" version >/dev/null 2>&1; then
+              echo "pi-sleep-agent@$VERSION already published; skipping."
+              exit 0
+            fi
+            echo "attempt $i: pi-sleep-agent@$VERSION not visible yet"
+            sleep 15
+          done
+          # No `--provenance` flag and no token: `id-token: write` plus the trusted
+          # publisher on npmjs.com make npm attach provenance on its own. No `|| true`
+          # either: a failed publish must fail the job, or a green run lies.
+          echo "publishing with --tag $DIST_TAG"
+          npm publish --access public --tag "$DIST_TAG"
