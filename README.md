@@ -6,6 +6,7 @@ A collection of packages for the [Pi coding agent](https://pi.dev). Install all 
 |---|---|
 | [`@geraldi/pi-memory`](packages/pi-memory) | Long-term memory with a daily dream pass, search and MCP recall. Needs Python 3.10 or later |
 | [`@geraldi/pi-btw`](packages/pi-btw) | `/btw` side questions that stay out of the session history |
+| [`@geraldi/pi-doctor`](packages/pi-doctor) | `/doctor` checks the Pi install and config and suggests fixes |
 | [`@geraldi/pi-heads-up`](packages/pi-heads-up) | Background side-agent warnings and insights |
 | [`@geraldi/pi-quiet-footer`](packages/pi-quiet-footer) | A quieter footer |
 | [`@geraldi/pi-virtual-model`](packages/pi-virtual-model) | `~latest/<family>` and custom routing models |

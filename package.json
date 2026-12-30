@@ -1,7 +1,7 @@
 {
   "name": "@geraldi/piglet",
   "version": "0.1.0",
-  "description": "A collection of Pi packages: long-term memory, side questions, heads-up warnings, a quiet footer and virtual models. Install all together or one by one.",
+  "description": "A collection of Pi packages: long-term memory, side questions, a /doctor command, heads-up warnings, a quiet footer and virtual models. Install all together or one by one.",
   "type": "module",
   "license": "MIT",
   "author": "justomat",
@@ -30,6 +30,11 @@
     "packages/pi-btw/README.md",
     "packages/pi-btw/CHANGELOG.md",
     "packages/pi-btw/LICENSE",
+    "packages/pi-doctor/package.json",
+    "packages/pi-doctor/src",
+    "packages/pi-doctor/README.md",
+    "packages/pi-doctor/CHANGELOG.md",
+    "packages/pi-doctor/LICENSE",
     "packages/pi-heads-up/package.json",
     "packages/pi-heads-up/index.ts",
     "packages/pi-heads-up/card.ts",
@@ -69,6 +74,7 @@
   "pi": {
     "extensions": [
       "./packages/pi-btw/extensions/btw.ts",
+      "./packages/pi-doctor/src/index.ts",
       "./packages/pi-heads-up/index.ts",
       "./packages/pi-memory/dist/index.ts",
       "./packages/pi-quiet-footer/src/index.ts",

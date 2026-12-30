@@ -1,0 +1,59 @@
+{
+  "name": "@geraldi/pi-doctor",
+  "version": "0.1.0",
+  "description": "Claude Code /doctor for Pi: diagnose the Pi install and config (version, settings, packages, skills, MCP, models, context) and show fixes",
+  "type": "module",
+  "license": "MIT",
+  "author": "justomat",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-doctor"
+  },
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-doctor#readme",
+  "bugs": {
+    "url": "https://github.com/justomat/piglet/issues"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "doctor",
+    "diagnostics",
+    "claude-code"
+  ],
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.12.0",
+    "@earendil-works/pi-tui": "^1.12.0",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
