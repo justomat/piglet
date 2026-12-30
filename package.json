@@ -1,0 +1,99 @@
+{
+  "name": "@geraldi/piglet",
+  "version": "0.1.0",
+  "description": "A collection of Pi packages: long-term memory, side questions, heads-up warnings, a quiet footer and virtual models. Install all together or one by one.",
+  "type": "module",
+  "license": "MIT",
+  "author": "justomat",
+  "homepage": "https://github.com/justomat/piglet#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justomat/piglet.git"
+  },
+  "bugs": {
+    "url": "https://github.com/justomat/piglet/issues"
+  },
+  "keywords": [
+    "pi",
+    "pi-package",
+    "pi-extension",
+    "collection"
+  ],
+  "workspaces": [
+    "packages/*"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "packages/pi-btw/package.json",
+    "packages/pi-btw/extensions",
+    "packages/pi-btw/README.md",
+    "packages/pi-btw/CHANGELOG.md",
+    "packages/pi-btw/LICENSE",
+    "packages/pi-heads-up/package.json",
+    "packages/pi-heads-up/index.ts",
+    "packages/pi-heads-up/card.ts",
+    "packages/pi-heads-up/config.ts",
+    "packages/pi-heads-up/parse.ts",
+    "packages/pi-heads-up/prompt.ts",
+    "packages/pi-heads-up/README.md",
+    "packages/pi-heads-up/LICENSE",
+    "packages/pi-memory/package.json",
+    "packages/pi-memory/dist/",
+    "packages/pi-memory/src/",
+    "packages/pi-memory/observational/src/",
+    "packages/pi-memory/observational/README.md",
+    "packages/pi-memory/observational/LICENSE",
+    "packages/pi-memory/observational/docs/",
+    "packages/pi-memory/sleep/extension/index.ts",
+    "packages/pi-memory/sleep/skills/sleep/SKILL.md",
+    "packages/pi-memory/sleep/sleep.py",
+    "packages/pi-memory/sleep/pi-nightly.py",
+    "packages/pi-memory/sleep/recall-mcp.py",
+    "packages/pi-memory/sleep/sleepkit/*.py",
+    "packages/pi-memory/sleep/prompts/*.md",
+    "packages/pi-memory/sleep/replay/tasks.json",
+    "packages/pi-memory/sleep/README.md",
+    "packages/pi-memory/sleep/LICENSE",
+    "packages/pi-memory/README.md",
+    "packages/pi-memory/LICENSE",
+    "packages/pi-quiet-footer/package.json",
+    "packages/pi-quiet-footer/src/",
+    "packages/pi-quiet-footer/README.md",
+    "packages/pi-quiet-footer/LICENSE",
+    "packages/pi-virtual-model/package.json",
+    "packages/pi-virtual-model/src/",
+    "packages/pi-virtual-model/README.md",
+    "packages/pi-virtual-model/LICENSE"
+  ],
+  "pi": {
+    "extensions": [
+      "./packages/pi-btw/extensions/btw.ts",
+      "./packages/pi-heads-up/index.ts",
+      "./packages/pi-memory/dist/index.ts",
+      "./packages/pi-quiet-footer/src/index.ts",
+      "./packages/pi-virtual-model/src/index.ts"
+    ],
+    "skills": [
+      "./packages/pi-memory/sleep/skills"
+    ]
+  },
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "sync": "node scripts/sync-manifest.mjs",
+    "check": "node scripts/sync-manifest.mjs --check && npm run build && npm run typecheck && npm test",
+    "prepack": "node scripts/sync-manifest.mjs --check && npm run build"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}

@@ -9,11 +9,12 @@
     "heads-up",
     "claude-code"
   ],
-  "homepage": "https://github.com/justomat/pi-heads-up#readme",
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-heads-up#readme",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/justomat/pi-heads-up.git"
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-heads-up"
   },
   "type": "module",
   "files": [
@@ -49,5 +50,12 @@
     "extensions": [
       "./index.ts"
     ]
+  },
+  "bugs": {
+    "url": "https://github.com/justomat/piglet/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   }
 }

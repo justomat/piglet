@@ -1,0 +1,40 @@
+{
+  "name": "@geraldi/pi-virtual-model",
+  "version": "0.2.0",
+  "description": "Pi extension that adds virtual models: <family>-latest for every model family, plus config-defined routing models.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-virtual-model"
+  },
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-virtual-model#readme",
+  "bugs": {
+    "url": "https://github.com/justomat/piglet/issues"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "author": "justomat"
+}

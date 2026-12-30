@@ -5,13 +5,14 @@
   "type": "module",
   "license": "MIT",
   "author": "Geraldi Sutanto",
-  "homepage": "https://github.com/justomat/pi-memory#readme",
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-memory#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/justomat/pi-memory.git"
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-memory"
   },
   "bugs": {
-    "url": "https://github.com/justomat/pi-memory/issues"
+    "url": "https://github.com/justomat/piglet/issues"
   },
   "keywords": [
     "pi",

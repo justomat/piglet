@@ -1,0 +1,42 @@
+{
+  "name": "@geraldi/pi-quiet-footer",
+  "version": "0.1.0",
+  "description": "Pi extension that replaces the footer with a quieter stats line and shows a virtual model's thinking level once.",
+  "type": "module",
+  "keywords": [
+    "pi-package"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-quiet-footer"
+  },
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-quiet-footer#readme",
+  "bugs": {
+    "url": "https://github.com/justomat/piglet/issues"
+  },
+  "files": [
+    "src/",
+    "README.md",
+    "LICENSE"
+  ],
+  "author": "justomat"
+}

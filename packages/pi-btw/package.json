@@ -7,11 +7,12 @@
   "author": "justomat",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/justomat/pi-btw.git"
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-btw"
   },
-  "homepage": "https://github.com/justomat/pi-btw#readme",
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-btw#readme",
   "bugs": {
-    "url": "https://github.com/justomat/pi-btw/issues"
+    "url": "https://github.com/justomat/piglet/issues"
   },
   "keywords": [
     "pi-package",
@@ -28,7 +29,8 @@
     "LICENSE"
   ],
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
     "test": "vitest run",
