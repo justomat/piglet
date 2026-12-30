@@ -70,6 +70,11 @@
     "packages/pi-quiet-footer/src/",
     "packages/pi-quiet-footer/README.md",
     "packages/pi-quiet-footer/LICENSE",
+    "packages/pi-rewind/package.json",
+    "packages/pi-rewind/extensions",
+    "packages/pi-rewind/README.md",
+    "packages/pi-rewind/CHANGELOG.md",
+    "packages/pi-rewind/LICENSE",
     "packages/pi-virtual-model/package.json",
     "packages/pi-virtual-model/src/",
     "packages/pi-virtual-model/README.md",
@@ -83,6 +88,7 @@
       "./packages/pi-heads-up/index.ts",
       "./packages/pi-memory/dist/index.ts",
       "./packages/pi-quiet-footer/src/index.ts",
+      "./packages/pi-rewind/extensions/rewind.ts",
       "./packages/pi-virtual-model/src/index.ts"
     ],
     "skills": [

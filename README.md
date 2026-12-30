@@ -10,6 +10,7 @@ A collection of packages for the [Pi coding agent](https://pi.dev). Install all 
 | [`@geraldi/pi-doctor`](packages/pi-doctor) | `/doctor` checks the Pi install and config and suggests fixes |
 | [`@geraldi/pi-heads-up`](packages/pi-heads-up) | Background side-agent warnings and insights |
 | [`@geraldi/pi-quiet-footer`](packages/pi-quiet-footer) | A quieter footer |
+| [`@geraldi/pi-rewind`](packages/pi-rewind) | File snapshots at every turn, restored from `/tree`, `/fork` and `/clone`, like Claude Code `/rewind` |
 | [`@geraldi/pi-virtual-model`](packages/pi-virtual-model) | `~latest/<family>` and custom routing models |
 
 ## Install

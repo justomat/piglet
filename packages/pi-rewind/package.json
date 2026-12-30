@@ -1,0 +1,57 @@
+{
+  "name": "@geraldi/pi-rewind",
+  "version": "0.1.0",
+  "description": "Claude Code /rewind for Pi: file snapshots at every turn, restored from /tree, /fork and /clone. Works in git and non-git folders without touching the project's .git",
+  "type": "module",
+  "license": "MIT",
+  "author": "justomat",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/justomat/piglet.git",
+    "directory": "packages/pi-rewind"
+  },
+  "homepage": "https://github.com/justomat/piglet/tree/main/packages/pi-rewind#readme",
+  "bugs": {
+    "url": "https://github.com/justomat/piglet/issues"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "pi-coding-agent",
+    "rewind",
+    "checkpoint",
+    "claude-code"
+  ],
+  "files": [
+    "extensions",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm test"
+  },
+  "pi": {
+    "extensions": [
+      "./extensions/rewind.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.10.0",
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  }
+}
