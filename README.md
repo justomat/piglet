@@ -9,6 +9,7 @@ A collection of packages for the [Pi coding agent](https://pi.dev). Install all 
 | [`@geraldi/pi-context`](packages/pi-context) | `/context` view of what fills the context window |
 | [`@geraldi/pi-doctor`](packages/pi-doctor) | `/doctor` checks the Pi install and config and suggests fixes |
 | [`@geraldi/pi-heads-up`](packages/pi-heads-up) | Background side-agent warnings and insights |
+| [`@geraldi/pi-monitor`](packages/pi-monitor) | Background monitors that wake the agent, instead of long blocking `sleep` calls |
 | [`@geraldi/pi-quiet-footer`](packages/pi-quiet-footer) | A quieter footer |
 | [`@geraldi/pi-rex-inspector`](packages/pi-rex-inspector) | Opens the pi-subagents run inspector in a Rex pane |
 | [`@geraldi/pi-rewind`](packages/pi-rewind) | File snapshots at every turn, restored from `/tree`, `/fork` and `/clone`, like Claude Code `/rewind` |
