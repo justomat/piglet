@@ -1,4 +1,4 @@
-export type Status = "ok" | "warn" | "error";
+export type Status = "ok" | "info" | "warn" | "error";
 
 /** One line of a check: what was found and, for problems, how to fix it. */
 export interface Finding {
@@ -16,7 +16,7 @@ export interface CheckResult {
 	durationMs: number;
 }
 
-const STATUS_RANK: Record<Status, number> = { ok: 0, warn: 1, error: 2 };
+const STATUS_RANK: Record<Status, number> = { ok: 0, info: 1, warn: 2, error: 3 };
 
 export function worstStatus(findings: readonly Finding[]): Status {
 	let worst: Status = "ok";
@@ -28,6 +28,11 @@ export function worstStatus(findings: readonly Finding[]): Status {
 
 export function ok(message: string): Finding {
 	return { status: "ok", message };
+}
+
+/** An optional suggestion. It is not a problem and does not count in the summary. */
+export function info(message: string, fix?: string): Finding {
+	return fix ? { status: "info", message, fix } : { status: "info", message };
 }
 
 export function warn(message: string, fix?: string): Finding {

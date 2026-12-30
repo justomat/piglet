@@ -13,7 +13,7 @@ Or install the whole [piglet](../../README.md) collection.
 ## Use
 
 ```text
-/doctor        grouped report with ✓ ok, ! warning, ✗ error and a fix for each problem
+/doctor        grouped report with ✓ ok, + suggestion, ! warning, ✗ error and a fix for each problem
 /doctor json   the raw results as JSON
 ```
 
@@ -30,6 +30,7 @@ In the terminal UI the report opens in an overlay. Scroll with `↑`/`↓`, `PgU
 | MCP | Each server from `mcp.json` and from extensions: invalid entries, missing commands, disabled servers, connected servers with tool counts, servers with no tools yet |
 | Models | `defaultProvider`/`defaultModel` and every `enabledModels` pattern resolve in the model registry and have credentials |
 | Context | Size of each loaded `AGENTS.md`/`CLAUDE.md` (warns over 40k characters) and the estimated system prompt size |
+| Suggestions | Optional third-party packages that work well with piglet and are not configured yet, each with its install command. They do not count as warnings, and `/doctor` never installs them |
 
 Each check runs in parallel with its own timeout. A check that fails or hangs shows as a warning and the rest of the report still appears. The extension uses only the public extension API and file reads. It never prints secrets from `auth.json`.
 

@@ -1,6 +1,6 @@
 import type { CheckResult, Status } from "./types.ts";
 
-export const STATUS_SYMBOL: Record<Status, string> = { ok: "✓", warn: "!", error: "✗" };
+export const STATUS_SYMBOL: Record<Status, string> = { ok: "✓", info: "+", warn: "!", error: "✗" };
 
 export interface ReportLine {
 	kind: "summary" | "group" | "finding" | "fix" | "blank" | "plain";

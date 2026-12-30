@@ -33,6 +33,22 @@ Use one way or the other. If you install the collection and a single package tog
 
 Install from npm, not from the git URL. The git checkout does not contain the built `pi-memory` extension.
 
+## Works well with
+
+These packages are by other authors and are not part of piglet. Install the ones you want with `pi install npm:<name>`. `/doctor` lists the ones you do not have.
+
+| Package | What it does |
+|---|---|
+| [`pi-subagents`](https://www.npmjs.com/package/pi-subagents) | Delegates work to child agents. `pi-rex-inspector` needs it |
+| [`pi-web-access`](https://www.npmjs.com/package/pi-web-access) | Web search and page, PDF, GitHub and video fetching |
+| [`@quintinshaw/pi-dynamic-workflows`](https://www.npmjs.com/package/@quintinshaw/pi-dynamic-workflows) | Scripted workflows across many subagents |
+| [`@vndv/pi-codegraph`](https://www.npmjs.com/package/@vndv/pi-codegraph) | Code structure queries. Needs the `codegraph` CLI |
+| [`@ff-labs/pi-fff`](https://www.npmjs.com/package/@ff-labs/pi-fff) | Fast fuzzy file and content search |
+| [`@juicesharp/rpiv-ask-user-question`](https://www.npmjs.com/package/@juicesharp/rpiv-ask-user-question) | Structured questions from the model |
+| [`@juicesharp/rpiv-todo`](https://www.npmjs.com/package/@juicesharp/rpiv-todo) | A live todo list for the model |
+| [`pi-image-context-trimmer`](https://www.npmjs.com/package/pi-image-context-trimmer) | Fewer repeated image uploads |
+| [`@cortexkit/pi-openai-auth`](https://www.npmjs.com/package/@cortexkit/pi-openai-auth) | Several ChatGPT accounts for `openai-codex`. This may be against OpenAI's terms, so read its README first |
+
 ## Develop
 
 ```bash

@@ -26,6 +26,7 @@ import {
 } from "./checks/packages.ts";
 import { checkSettingsFile, parseSettingsText, readSchemaKeys, type SettingsScope } from "./checks/settings.ts";
 import { checkSkills, isExcludedSkill, type SkillCandidate, type SkillDiagnostic, type SkillExclusion } from "./checks/skills.ts";
+import { checkSuggestions } from "./checks/suggestions.ts";
 import { checkNodeVersion, checkPiVersion, type LatestVersion } from "./checks/version.ts";
 import type { CheckDefinition } from "./runner.ts";
 
@@ -451,5 +452,6 @@ export function buildChecks(pi: ExtensionAPI, ctx: ExtensionCommandContext): Che
 					contextWindow: ctx.model?.contextWindow,
 				}),
 		},
+		{ id: "suggestions", group: "Suggestions", title: "Package", run: () => checkSuggestions(gatherPackages(dc())) },
 	];
 }

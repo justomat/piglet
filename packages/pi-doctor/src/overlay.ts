@@ -61,7 +61,7 @@ export class DoctorOverlayComponent implements Component {
 
 	private renderLine(line: ReportLine, innerWidth: number): string[] {
 		const { theme } = this.options;
-		const color = line.status === "error" ? "error" : line.status === "warn" ? "warning" : "success";
+		const color = line.status === "error" ? "error" : line.status === "warn" ? "warning" : line.status === "info" ? "accent" : "success";
 		switch (line.kind) {
 			case "summary":
 				return wrapTextWithAnsi(theme.bold(line.text), innerWidth);
