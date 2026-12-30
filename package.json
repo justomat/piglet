@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/piglet",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A collection of Pi packages: long-term memory, side questions, a context view, a /doctor command, heads-up warnings, a quiet footer and virtual models. Install all together or one by one.",
   "type": "module",
   "license": "MIT",
