@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-memory",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Tiered observational memory with a daily dream cycle for Pi: in-session observations and reflections, cross-session provisional memory, and human-approved permanent memory. Windows, macOS and Linux.",
   "type": "module",
   "license": "MIT",
