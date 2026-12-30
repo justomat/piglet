@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/piglet",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A collection of Pi packages: long-term memory, side questions, a context view, a /doctor command, heads-up warnings, a quiet footer and virtual models. Install all together or one by one.",
   "type": "module",
   "license": "MIT",
@@ -101,7 +101,9 @@
     "test": "npm test --workspaces --if-present",
     "sync": "node scripts/sync-manifest.mjs",
     "check": "node scripts/sync-manifest.mjs --check && npm run build && npm run typecheck && npm test",
-    "prepack": "node scripts/sync-manifest.mjs --check && npm run build"
+    "prepack": "node scripts/sync-manifest.mjs --check && npm run build",
+    "bump": "node scripts/bump.mjs",
+    "release:plan": "node scripts/release.mjs --plan"
   },
   "peerDependencies": {
     "@earendil-works/pi-agent-core": "*",

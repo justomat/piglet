@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-quiet-footer",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pi extension that replaces the footer with a quieter stats line and shows a virtual model's thinking level once.",
   "type": "module",
   "keywords": [
