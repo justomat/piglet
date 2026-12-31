@@ -58,9 +58,11 @@ npm run check
 
 Each folder in `packages/` is a separate npm package with its own version. The root `package.json` is the collection. After you add a package or change its `pi`, `files` or `peerDependencies` fields, run `npm run sync` to update the root.
 
+`lib/` holds private shared code. Package builds include the code they use. Users do not install `lib/` separately.
+
 ## Release
 
-1. Raise the versions: `npm run bump -- pi-btw` (add `minor` or `major` when needed). This also raises the collection version, because the collection contains a copy of each package.
+1. Raise the versions: `npm run bump -- pi-btw` (add `minor` or `major` when needed). Pass every affected package when shared code changes. This also raises the collection version, because the collection contains a copy of each package.
 2. Merge to `main`. GitHub Actions runs all checks, then publishes every version that is not on npm yet.
 
 `npm run release:plan` shows what the next release will publish. Publishing uses npm trusted publishing, so there is no npm token in the repository. A new package needs one manual `npm publish`, then `npm trust github <name> --file release.yml --repo justomat/piglet --allow-publish`.

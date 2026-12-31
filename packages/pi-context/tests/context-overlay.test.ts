@@ -46,4 +46,10 @@ describe("ContextOverlayComponent", () => {
 		component.handleInput("\x1b");
 		expect(onDone).toHaveBeenCalledTimes(1);
 	});
+
+	it("closes on Space", () => {
+		const { component, onDone } = overlay(16);
+		component.handleInput(" ");
+		expect(onDone).toHaveBeenCalledTimes(1);
+	});
 });

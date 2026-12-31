@@ -30,6 +30,8 @@ The monitor fires on the first of these:
 - a line matches `until`,
 - `timeout` passes.
 
+If the process exits before the timeout, the monitor waits up to 300 ms for final output. A matching line in that output still counts; the timeout does not interrupt the drain.
+
 The agent then gets a message with the monitor id, the reason (exit code, matched line or timeout), the elapsed time and the last 40 output lines. The message is sent as a follow-up, so it waits until the current run has no more tool calls. If the session is idle, it starts a turn.
 
 Examples:
@@ -45,7 +47,7 @@ The command runs with Pi's `shellPath` and `shellCommandPrefix` settings, like t
 
 ### `monitor_list`
 
-Lists monitors with id, state, `until` pattern and command. It keeps the last 20 fired monitors.
+Lists monitors with id, state, `until` pattern and command. It keeps up to 20 fired monitors whose processes have ended. Monitors with live processes remain listed even after they fire.
 
 ### `monitor_stop`
 

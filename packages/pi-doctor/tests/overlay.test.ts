@@ -33,6 +33,14 @@ describe("DoctorOverlayComponent", () => {
 		component.handleInput("\x1b");
 		expect(onClose).toHaveBeenCalledOnce();
 	});
+
+	it("pages on Space instead of closing", () => {
+		const { component, onClose } = overlay(many);
+		const first = component.render(60)[1];
+		component.handleInput(" ");
+		expect(onClose).not.toHaveBeenCalled();
+		expect(component.render(60)[1]).not.toBe(first);
+	});
 });
 
 describe("DoctorOverlayComponent wrapping", () => {

@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-context",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claude Code /context for Pi: see what fills the context window, by system prompt, context files, skills, tools and messages",
   "type": "module",
   "license": "MIT",
@@ -24,7 +24,7 @@
     "tui"
   ],
   "files": [
-    "src",
+    "dist/",
     "README.md",
     "LICENSE"
   ],
@@ -33,13 +33,15 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs src/index.ts dist/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "prepack": "npm run build"
   },
   "pi": {
     "extensions": [
-      "./src/index.ts"
+      "./dist/index.ts"
     ]
   },
   "peerDependencies": {
@@ -52,6 +54,7 @@
     "@earendil-works/pi-coding-agent": "^1.12.0",
     "@earendil-works/pi-tui": "^1.12.0",
     "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   },

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { copyTextToClipboardSync } from "../../../lib/clipboard.ts";
 
 const stateFilePath = process.argv[2];
 const actionFilePath = process.argv[3];
@@ -68,49 +68,6 @@ function sendAction(payload) {
 	} catch {
 		// Ignore IPC write failure on shutdown.
 	}
-}
-
-function copyToClipboard(text) {
-	let copied = false;
-	const commands =
-		process.platform === "darwin"
-			? [{ cmd: "pbcopy", args: [] }]
-			: process.platform === "win32"
-				? [{ cmd: "clip.exe", args: [] }]
-				: [
-						{ cmd: "wl-copy", args: [] },
-						{ cmd: "xclip", args: ["-selection", "clipboard"] },
-						{ cmd: "xsel", args: ["--clipboard", "--input"] },
-					];
-
-	for (const candidate of commands) {
-		try {
-			const res = spawnSync(candidate.cmd, candidate.args, {
-				input: text,
-				encoding: "utf8",
-				timeout: 1500,
-				stdio: ["pipe", "ignore", "ignore"],
-			});
-			if (!res.error && res.status === 0) {
-				copied = true;
-				break;
-			}
-		} catch {
-			// Try next.
-		}
-	}
-
-	if (process.stdout.isTTY) {
-		try {
-			const encoded = Buffer.from(text, "utf8").toString("base64");
-			process.stdout.write(`\x1b]52;c;${encoded}\x07`);
-			copied = true;
-		} catch {
-			// Ignore.
-		}
-	}
-
-	return copied;
 }
 
 function stripAnsi(text) {
@@ -448,7 +405,7 @@ function handleKey(data) {
 			flashCopy("Nothing to copy");
 			return;
 		}
-		const ok = copyToClipboard(exchange.answer);
+		const ok = copyTextToClipboardSync(exchange.answer);
 		flashCopy(ok ? "Copied Markdown to clipboard" : "Clipboard unavailable");
 		return;
 	}

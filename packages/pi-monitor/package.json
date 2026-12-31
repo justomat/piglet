@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-monitor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pi extension that replaces long blocking sleep and polling bash calls with background monitors that wake the agent.",
   "type": "module",
   "keywords": [

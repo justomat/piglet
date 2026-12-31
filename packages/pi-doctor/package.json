@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-doctor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Claude Code /doctor for Pi: diagnose the Pi install and config (version, settings, packages, skills, MCP, models, context) and show fixes",
   "type": "module",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "claude-code"
   ],
   "files": [
-    "src",
+    "dist/",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -33,13 +33,15 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs src/index.ts dist/index.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "prepack": "npm run build"
   },
   "pi": {
     "extensions": [
-      "./src/index.ts"
+      "./dist/index.ts"
     ]
   },
   "peerDependencies": {
@@ -50,6 +52,7 @@
     "@earendil-works/pi-coding-agent": "^1.12.0",
     "@earendil-works/pi-tui": "^1.12.0",
     "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   },

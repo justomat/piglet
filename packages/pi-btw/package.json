@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-btw",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Claude Code /btw parity for Pi: single-turn, zero-tool side questions in a dismissible overlay without polluting session history",
   "type": "module",
   "license": "MIT",
@@ -23,7 +23,7 @@
     "tui"
   ],
   "files": [
-    "extensions",
+    "dist/",
     "README.md",
     "CHANGELOG.md",
     "LICENSE"
@@ -33,13 +33,15 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
+    "build": "node ../../scripts/build-package.mjs extensions/btw.ts dist/btw.ts && node ../../scripts/build-package.mjs extensions/btw-pane-viewer.mjs dist/btw-pane-viewer.mjs",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm test"
+    "check": "npm run typecheck && npm test",
+    "prepack": "npm run build"
   },
   "pi": {
     "extensions": [
-      "./extensions/btw.ts"
+      "./dist/btw.ts"
     ]
   },
   "peerDependencies": {
@@ -52,6 +54,7 @@
     "@earendil-works/pi-coding-agent": "^1.10.0",
     "@earendil-works/pi-tui": "^1.10.0",
     "@types/node": "^22.15.0",
+    "esbuild": "^0.28.2",
     "typescript": "^5.8.3",
     "vitest": "^3.2.4"
   },
