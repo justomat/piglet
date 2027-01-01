@@ -6,7 +6,7 @@ import {
 	runClipboardCommandAsync,
 	runClipboardCommandSync,
 	writeOsc52ToStdout,
-} from "../../../lib/clipboard.ts";
+} from "@geraldi/pi-shared/clipboard";
 import { copyToClipboard } from "../extensions/btw-clipboard.ts";
 
 const okCommand = { command: process.execPath, args: ["-e", "process.exit(0)"] };

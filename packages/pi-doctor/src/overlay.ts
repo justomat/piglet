@@ -1,6 +1,6 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, type TUI, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
-import { ReportView } from "../../../lib/report-view.ts";
+import { ReportView } from "@geraldi/pi-shared/report-view";
 import type { ReportLine } from "./report.ts";
 
 export interface DoctorOverlayOptions {
