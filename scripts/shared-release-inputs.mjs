@@ -1,7 +1,7 @@
 const consumersBySource = new Map([
 	["lib/report-view.ts", ["pi-context", "pi-doctor"]],
 	["lib/clipboard.ts", ["pi-btw", "pi-memory"]],
-	["scripts/build-package.mjs", ["pi-btw", "pi-context", "pi-doctor"]],
+	["scripts/build-package.mjs", ["pi-btw", "pi-context", "pi-doctor", "pi-memory"]],
 ]);
 
 // The version check groups changed paths by workspace. A manifest path marks

@@ -54,7 +54,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node scripts/build.js",
+    "build": "node ../../scripts/build-package.mjs src/index.ts dist/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run && npm run test:py",
     "test:py": "cd sleep && python3 -m unittest discover -s tests -q",

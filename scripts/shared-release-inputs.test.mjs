@@ -39,12 +39,16 @@ test("test-only and node_modules paths do not affect consumers", () => {
 	assert.deepEqual(bumpsFor(["lib/report-view.test.ts"]), []);
 });
 
+test("the shared build tool projects to pi-memory", () => {
+	assert.ok(projectSharedSourceChanges(["scripts/build-package.mjs"]).includes("packages/pi-memory/package.json"));
+});
+
 test("the shared build tool affects each package that uses it", () => {
-	assert.deepEqual(bumpsFor(["scripts/build-package.mjs"]), [btw, context, doctor, collection]);
+	assert.deepEqual(bumpsFor(["scripts/build-package.mjs"]), [btw, context, doctor, memory, collection]);
 });
 
 test("a change to both a shared source and the build tool does not duplicate consumers", () => {
-	assert.deepEqual(bumpsFor(["lib/report-view.ts", "scripts/build-package.mjs"]), [btw, context, doctor, collection]);
+	assert.deepEqual(bumpsFor(["lib/report-view.ts", "scripts/build-package.mjs"]), [btw, context, doctor, memory, collection]);
 });
 
 test("a shared report-view change forces its consumers and the collection to bump", () => {
