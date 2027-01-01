@@ -40,7 +40,6 @@
     "observational/README.md",
     "observational/LICENSE",
     "observational/docs/",
-    "sleep/extension/index.ts",
     "sleep/skills/sleep/SKILL.md",
     "sleep/prompts/*.md",
     "sleep/replay/tasks.json",
