@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { addCandidate, demote, getCandidate, keep, listCandidates, promote, refuse, supersede } from "../src/sleep/candidates.js";
 import { parseRecord } from "../src/sleep/records.js";
+import { readSleepkitFixture } from "./sleepkit-fixtures.js";
 
 const begin = "<!-- sleep:begin (managed by sleepctl; lines here are appended, never rewritten) -->";
 const end = "<!-- sleep:end -->";
@@ -221,7 +221,7 @@ it("keep parks a provisional candidate and supersede stamps both ends of the val
 	expect(await keep(old, 4, env)).toMatchObject({ ok: false, reason: expect.stringContaining("not provisional") });
 });
 
-it.runIf(process.env.PI_MEMORY_PYTHON_PARITY === "1")("matches Python add_candidate frontmatter and refusal decisions on isolated stores", async () => {
+it("matches recorded Python add_candidate frontmatter and refusal decisions", async () => {
 	const text = "The staging url is reachable directly from the production router.";
 	const paraphrase = "The staging endpoint can be reached straight from the production router.";
 	const input = { text, source: "agent", trust: "verified", kind: "warning", cwd: home, tags: [" Infra Team ", "infra team"], evidence: ["src:1"], event_at: "2024-01-01" };
@@ -232,22 +232,7 @@ it.runIf(process.env.PI_MEMORY_PYTHON_PARITY === "1")("matches Python add_candid
 	await refuse(id, "moved", env);
 	const after = await nodeMeta();
 	const repeated = await addCandidate({ text: paraphrase }, env);
-	const python = JSON.parse(execFileSync("python3", ["-B", "-c", `
-import json, sys
-from sleepkit import store
-item, paraphrase = json.load(sys.stdin)
-_, cid = store.add_candidate(**item)
-def snapshot():
-    meta, body = store.get_candidate(cid)
-    return meta | {k: '|'.join(meta[k]) for k in ('tags', 'evidence', 'supersedes', 'superseded_by')} | {'redacted': str(meta['redacted']).lower()}
-before = snapshot()
-store.set_status(cid, 'refused', {'notes': 'moved'})
-print(json.dumps([cid, before, snapshot(), store.add_candidate(paraphrase)]))
-`], {
-		input: JSON.stringify([input, paraphrase]), encoding: "utf8", cwd: path.resolve(__dirname, "../sleep"),
-		env: { PATH: process.env.PATH, SLEEP_HOME: path.join(home, "python") },
-	}));
-	const [pythonId, pythonBefore, pythonAfter, [ok, reason]] = python;
+	const [pythonId, pythonBefore, pythonAfter, [ok, reason]] = readSleepkitFixture("candidates-add-refuse", home);
 	expect(before).toEqual(normalize(pythonBefore));
 	expect(after).toEqual(normalize(pythonAfter));
 	expect(repeated).toEqual({ ok, reason: reason.replace(pythonId, id) });

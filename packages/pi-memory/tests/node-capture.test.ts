@@ -1,9 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { capture, type CaptureInput } from "../src/sleep/capture.js";
+import { readSleepkitFixture } from "./sleepkit-fixtures.js";
 
 it("redacts, deduplicates and quarantines before it writes into the existing T0 format", async () => {
 	const env = { SLEEP_HOME: mkdtempSync(path.join(tmpdir(), "piglet-node-capture-")) };
@@ -32,14 +32,7 @@ it("redacts, deduplicates and quarantines before it writes into the existing T0 
 			{ text: "Never use the legacy registry.", source: "user" },
 		]);
 		expect(node.quarantined.map(row => row.source).sort()).toEqual(["agent", "inferred"]);
-		if (process.env.PI_MEMORY_PYTHON_PARITY === "1") {
-			const pythonHome = path.join(env.SLEEP_HOME, "python");
-			execFileSync("python3", ["-B", "-c", "import json, sys; from sleepkit.store import capture; [capture(**item) for item in json.load(sys.stdin)]"], {
-				input: JSON.stringify(inputs.map(input => ({ ...input, session, cwd }))), cwd: path.resolve(__dirname, "../sleep"),
-				env: { PATH: process.env.PATH, SLEEP_HOME: pythonHome },
-			});
-			expect(node).toEqual(read(pythonHome));
-		}
+		expect(node).toEqual(readSleepkitFixture("capture-store", env.SLEEP_HOME));
 	} finally {
 		rmSync(env.SLEEP_HOME, { recursive: true, force: true });
 	}

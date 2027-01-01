@@ -1,0 +1,51 @@
+[
+	{
+		"id": "c1",
+		"ref": "deploy",
+		"tier": "t2",
+		"status": "promoted",
+		"kind": "preference",
+		"source": "user",
+		"date": "2026-12-12",
+		"cwd": "<HOME>/project",
+		"tags": [
+			"infra",
+			"vpn"
+		],
+		"path": "<HOME>/memory/deploy.md",
+		"score": 0.353,
+		"text": "Deploy with the VPN."
+	},
+	{
+		"id": "c3",
+		"ref": "c3",
+		"tier": "t1",
+		"status": "refused",
+		"kind": "fact",
+		"source": "",
+		"date": "",
+		"cwd": "<HOME>/project",
+		"tags": [
+			"vpn"
+		],
+		"path": "<HOME>/candidates/c3.md",
+		"score": 0.282,
+		"text": "Skip the VPN."
+	},
+	{
+		"id": "c2",
+		"ref": "c2",
+		"tier": "t1",
+		"status": "provisional",
+		"kind": "fact",
+		"source": "",
+		"date": "2026-12-20",
+		"cwd": "<HOME>/project",
+		"tags": [
+			"vpn"
+		],
+		"path": "<HOME>/candidates/c2.md",
+		"score": 0.244,
+		"text": "Check the VPN before deploying."
+	}
+]

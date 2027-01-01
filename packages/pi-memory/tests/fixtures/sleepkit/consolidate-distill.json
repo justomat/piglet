@@ -1,0 +1,110 @@
+{
+	"report": {
+		"ok": false,
+		"proposals": 1,
+		"accepted": 1,
+		"refused": [],
+		"accepted_ids": [
+			"c-fixture"
+		],
+		"llm_exit": null,
+		"consumed": true,
+		"per_project": [
+			{
+				"proposals": 1,
+				"accepted": 1,
+				"refused": [],
+				"accepted_ids": [
+					"c-fixture"
+				],
+				"consumed": true,
+				"parse": {
+					"mode": "marker",
+					"blocks": 1
+				},
+				"llm_exit": 0,
+				"llm_tail": "===PROPOSAL===\nkind: fact\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again.",
+				"origin": "<HOME>/alpha",
+				"buffer_records": 1
+			},
+			{
+				"proposals": 0,
+				"accepted": 0,
+				"refused": [],
+				"accepted_ids": [],
+				"consumed": true,
+				"parse": {
+					"mode": "none",
+					"blocks": 0
+				},
+				"llm_exit": 0,
+				"llm_tail": "No proposals.",
+				"origin": "<HOME>/beta",
+				"buffer_records": 1
+			},
+			{
+				"ok": false,
+				"llm_exit": 124,
+				"proposals": 0,
+				"accepted": 0,
+				"refused": [],
+				"accepted_ids": [],
+				"consumed": false,
+				"llm_tail": "timeout",
+				"origin": "<HOME>/gamma",
+				"buffer_records": 1
+			}
+		],
+		"buffer_records": 4,
+		"unaddressed": 1,
+		"outside_window": 0,
+		"pruned": {
+			"moved": [
+				"<HOME>/python/archive/buffer/20270101-mixed.jsonl"
+			],
+			"archived_records": 2,
+			"remaining": {
+				"files": 1,
+				"records": 2,
+				"bytes": 225
+			}
+		}
+	},
+	"archived": [
+		{
+			"id": "first",
+			"cwd": "<HOME>/alpha",
+			"kind": "fact",
+			"source": "user",
+			"text": "first"
+		},
+		{
+			"id": "second",
+			"cwd": "<HOME>/beta",
+			"kind": "fact",
+			"source": "user",
+			"text": "second"
+		}
+	],
+	"remaining": [
+		{
+			"id": "third",
+			"cwd": "<HOME>/gamma",
+			"kind": "fact",
+			"source": "user",
+			"text": "third"
+		},
+		{
+			"id": "orphan",
+			"cwd": "",
+			"kind": "fact",
+			"source": "user",
+			"text": "orphan"
+		}
+	],
+	"prompts": [
+		"Wake-phase observations from this session (T0 buffer):\n\n- [fact|user] first\n\nAlready-known memory (do NOT restate these; only supersede or add):\n\n(none)\n\nEmit your proposals now, to stdout, in the format from the output contract.",
+		"Wake-phase observations from this session (T0 buffer):\n\n- [fact|user] second\n\nAlready-known memory (do NOT restate these; only supersede or add):\n\n(none)\n\nEmit your proposals now, to stdout, in the format from the output contract.",
+		"Wake-phase observations from this session (T0 buffer):\n\n- [fact|user] third\n\nAlready-known memory (do NOT restate these; only supersede or add):\n\n(none)\n\nEmit your proposals now, to stdout, in the format from the output contract."
+	]
+}

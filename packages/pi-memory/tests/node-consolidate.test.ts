@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -9,6 +8,7 @@ import {
 	BUFFER_WINDOW, PROPOSAL_SEP, bufferCwd, bufferProjects, distill, hoursSince, parseProposal,
 	parseStdout, runSleep, sleepGate, splitBlocks, urgency, type ModelResult, type SleepDependencies,
 } from "../src/sleep/consolidate.js";
+import { readSleepkitFixture } from "./sleepkit-fixtures.js";
 
 const BODY = "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again.";
 const BLOCK = `source: agent\nkind: fact\ntrust: observed\n\n${BODY}`;
@@ -89,19 +89,14 @@ describe("Sleep proposal parser", () => {
 		});
 	});
 
-	it.skipIf(process.env.PI_MEMORY_PYTHON_PARITY !== "1")("matches actual Python splits and parsed proposals", () => {
+	it("matches recorded Python splits and parsed proposals", () => {
 		const f = fixture();
-		const python = JSON.parse(execFileSync("python3", ["-B", "-c", `
-import json, sys
-from sleepkit.consolidate import split_blocks, parse_stdout
-print(json.dumps([dict(blocks=split_blocks(t)[0], mode=split_blocks(t)[1], parsed=parse_stdout(t)) for t in json.load(sys.stdin)]))
-`], { cwd: path.resolve(__dirname, "../sleep"), env: { ...process.env, ...f.env }, input: JSON.stringify(parserInputs), encoding: "utf8" }));
-		expect(parserInputs.map(text => ({ ...splitBlocks(text), parsed: parseStdout(text) }))).toEqual(python);
+		expect(parserInputs.map(text => ({ ...splitBlocks(text), parsed: parseStdout(text) }))).toEqual(readSleepkitFixture("consolidate-parser", f.home));
 	});
 });
 
 describe("Sleep distill", () => {
-	it.skipIf(process.env.PI_MEMORY_PYTHON_PARITY !== "1")("matches Python's mixed-project reports, prompts and archive selection", async () => {
+	it("matches recorded Python mixed-project reports, prompts and archive selection", async () => {
 		const f = fixture();
 		const rows = [observation("first", f.projectA), observation("second", f.projectB),
 			observation("third", path.join(f.home, "gamma")), observation("orphan", "")];
@@ -110,23 +105,7 @@ describe("Sleep distill", () => {
 		for (const outcome of outcomes) f.deps.runModel.mockReturnValueOnce(outcome);
 		f.deps.addCandidate.mockReturnValue({ ok: true, id: "c-fixture" });
 		const node = await distill(f.deps, { archive: true, session: "mixed", env: f.env });
-		const pythonHome = path.join(f.home, "python");
-		mkdirSync(path.join(pythonHome, "buffer"), { recursive: true });
-		writeFileSync(path.join(pythonHome, "buffer", "mixed.jsonl"), rows.map(row => JSON.stringify(row) + "\n").join(""));
-		const python = JSON.parse(execFileSync("python3", ["-B", "-c", `
-import json, sys
-from sleepkit import consolidate as c
-outcomes = iter(json.load(sys.stdin))
-prompts = []
-def run(**request):
-    prompts.append(request['user_prompt'])
-    return next(outcomes)
-c.llm.run = run
-c.store.add_candidate = lambda *_args, **_kwargs: (True, 'c-fixture')
-report = c.distill(session='mixed', archive=True)
-archived = [json.loads(line) for file in report['pruned']['moved'] for line in open(file)]
-print(json.dumps(dict(report=report, archived=archived, remaining=c.store.read_buffer(), prompts=prompts)))
-`], { cwd: path.resolve(__dirname, "../sleep"), env: { ...process.env, SLEEP_HOME: pythonHome }, input: JSON.stringify(outcomes), encoding: "utf8" }));
+		const python = readSleepkitFixture("consolidate-distill", f.home);
 		if (!("pruned" in node) || !node.pruned) throw new Error("Expected the Node archive report");
 		const { pruned, ...report } = node;
 		const { pruned: pythonPruned, ...pythonReport } = python.report;

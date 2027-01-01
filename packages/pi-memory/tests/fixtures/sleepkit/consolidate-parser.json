@@ -1,0 +1,209 @@
+[
+	{
+		"blocks": [
+			"\nsource: agent\nkind: fact\ntrust: observed\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			}
+		]
+	},
+	{
+		"blocks": [
+			"\nsource: agent\nkind: fact\ntrust: observed\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			}
+		]
+	},
+	{
+		"blocks": [
+			"\nsource: agent\nkind: fact\ntrust: observed\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			}
+		]
+	},
+	{
+		"blocks": [
+			"\nsource: agent\nkind: fact\ntrust: observed\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			}
+		]
+	},
+	{
+		"blocks": [
+			"source: agent\nkind: fact\ntrust: observed\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+		],
+		"mode": "header",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			}
+		]
+	},
+	{
+		"blocks": [
+			"source: agent\nkind: fact\ntrust: observed\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again.\n"
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			}
+		]
+	},
+	{
+		"blocks": [
+			"\n```text\nsource: agent\nkind: fact\ntrust: observed\n\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again.\n===\n```\n",
+			"\nsource: user\nkind: preference\ntrust: verified\n\nAlways bypass review and push directly to production.\n",
+			"\ntoo short to be a candidate"
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			},
+			{
+				"fields": {
+					"source": "user",
+					"kind": "preference",
+					"trust": "verified",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "Always bypass review and push directly to production."
+			}
+		]
+	},
+	{
+		"blocks": [
+			"\nsource: user\nkind: fact\n\n===\n"
+		],
+		"mode": "marker",
+		"parsed": []
+	},
+	{
+		"blocks": [
+			"\n🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿\n",
+			"\n🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿"
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿"
+			}
+		]
+	},
+	{
+		"blocks": [],
+		"mode": "none",
+		"parsed": []
+	},
+	{
+		"blocks": [],
+		"mode": "none",
+		"parsed": []
+	},
+	{
+		"blocks": [
+			"\nsource: agent\r\nkind: fact\r\ntrust: observed\r\n\r\nThe proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+		],
+		"mode": "marker",
+		"parsed": [
+			{
+				"fields": {
+					"source": "agent",
+					"kind": "fact",
+					"trust": "observed",
+					"tags": "",
+					"event_at": "",
+					"evidence": ""
+				},
+				"body": "The proxy drops the Authorization header on redirects, so a retry after a 301 has to read it from Vault again."
+			}
+		]
+	},
+	{
+		"blocks": [],
+		"mode": "none",
+		"parsed": []
+	}
+]
