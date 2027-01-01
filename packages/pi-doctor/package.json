@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-doctor",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Claude Code /doctor for Pi: diagnose the Pi install and config (version, settings, packages, skills, MCP, models, context) and show fixes",
   "type": "module",
   "license": "MIT",
