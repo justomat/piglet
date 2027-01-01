@@ -28,8 +28,8 @@ const tmp = () => mkdtempSync(path.join(tmpdir(), "pi-memory-nightly-"));
 function spec(overrides: Partial<JobSpec> = {}): JobSpec {
 	const home = tmp();
 	return {
-		python: "/usr/bin/python3",
-		runner: "/pkg/sleep/pi-nightly.py",
+		node: "/usr/bin/node",
+		runner: "/pkg/dist/sleepctl.mjs",
 		configPath: path.join(home, "pi-memory-nightly.config.json"),
 		config: { ...NIGHTLY_DEFAULTS },
 		env: { SLEEP_HOME: home, PATH: "/usr/bin:/bin", SLEEP_HOST_TRANSPORT: "pi" },
@@ -93,16 +93,16 @@ describe("settings", () => {
 });
 
 describe("job artifacts", () => {
-	const s = spec({ python: "/opt/py thon/python3" });
+	const s = spec({ node: "/opt/my node/node" });
 
 	it("runs the same command on every OS", () => {
-		expect(jobCommand(s)).toEqual(["/opt/py thon/python3", "/pkg/sleep/pi-nightly.py", "--config", s.configPath, "--log"]);
+		expect(jobCommand(s)).toEqual(["/opt/my node/node", "/pkg/dist/sleepctl.mjs", "scheduler", "--config", s.configPath, "--log"]);
 		expect(jobCommand(s, true).at(-1)).toBe("--catch-up");
 	});
 
 	it("macOS: launchd plist at the slot time, no environment secrets", () => {
 		const plist = buildPlist(s);
-		expect(plist).toContain("<string>/opt/py thon/python3</string>");
+		expect(plist).toContain("<string>/opt/my node/node</string>");
 		expect(plist).toMatch(/<key>Hour<\/key>\s*<integer>3<\/integer>/);
 		expect(plist).not.toContain("EnvironmentVariables");
 	});
@@ -111,8 +111,8 @@ describe("job artifacts", () => {
 		const units = buildSystemdUnits(s);
 		expect(units.timer).toContain("OnCalendar=*-*-* 03:00:00");
 		expect(units.timer).toContain("Persistent=true");
-		expect(units.service).toContain('ExecStart="/opt/py thon/python3" /pkg/sleep/pi-nightly.py');
-		expect(buildCronBlock(s)).toContain("0 3 * * * '/opt/py thon/python3' /pkg/sleep/pi-nightly.py");
+		expect(units.service).toContain('ExecStart="/opt/my node/node" /pkg/dist/sleepctl.mjs scheduler');
+		expect(buildCronBlock(s)).toContain("0 3 * * * '/opt/my node/node' /pkg/dist/sleepctl.mjs scheduler");
 	});
 
 	it("Linux: crontab merge keeps foreign lines and is idempotent", () => {
@@ -125,9 +125,9 @@ describe("job artifacts", () => {
 	});
 
 	it("Windows: daily task with a quoted command", () => {
-		const args = windowsTaskArgs(spec({ python: "C:\\Program Files\\Python313\\python.exe", runner: "C:\\pkg\\pi-nightly.py" }));
+		const args = windowsTaskArgs(spec({ node: "C:\\Program Files\\Node\\node.exe", runner: "C:\\pkg\\sleepctl.mjs" }));
 		expect(args.slice(0, 8)).toEqual(["/Create", "/F", "/TN", "pi-memory-nightly", "/SC", "DAILY", "/ST", "03:00"]);
-		expect(args[9].startsWith('"C:\\Program Files\\Python313\\python.exe" C:\\pkg\\pi-nightly.py --config')).toBe(true);
+		expect(args[9].startsWith('"C:\\Program Files\\Node\\node.exe" C:\\pkg\\sleepctl.mjs scheduler --config')).toBe(true);
 	});
 });
 
@@ -136,7 +136,7 @@ describe("syncSchedule", () => {
 		const { host, files, calls } = fakeHost("darwin");
 		const s = spec();
 		expect(await syncSchedule(s, host)).toEqual({ backend: "launchd", action: "installed" });
-		expect(files.get("/home/u/Library/LaunchAgents/dev.geraldi.pi-memory.nightly.plist")).toContain("pi-nightly.py");
+		expect(files.get("/home/u/Library/LaunchAgents/dev.geraldi.pi-memory.nightly.plist")).toContain("sleepctl.mjs");
 		expect(JSON.parse(files.get(s.configPath) ?? "{}")).toMatchObject({ at: "03:00", replay: false, env: { SLEEP_HOST_TRANSPORT: "pi" } });
 		expect(calls.some((c) => c.startsWith("launchctl bootstrap gui/"))).toBe(true);
 		expect(await syncSchedule(s, host)).toEqual({ backend: "launchd", action: "unchanged" });
@@ -243,8 +243,8 @@ describe("python and spec resolution", () => {
 	it("builds a spec from the packaged runner", () => {
 		const home = tmp();
 		const s = buildSpec(NIGHTLY_DEFAULTS, { SLEEP_REPO: path.resolve(__dirname, "../sleep"), SLEEP_HOME: home, PATH: "/usr/bin" });
-		expect(s?.runner.endsWith(path.join("sleep", "pi-nightly.py"))).toBe(true);
+		expect(s?.runner.endsWith(path.join("dist", "sleepctl.mjs"))).toBe(true);
+		expect(s?.node).toBe(process.execPath);
 		expect(s?.configPath).toBe(path.join(home, "pi-memory-nightly.config.json"));
-		expect(buildSpec(NIGHTLY_DEFAULTS, { SLEEP_REPO: "/nope" })).toBeNull();
 	});
 });

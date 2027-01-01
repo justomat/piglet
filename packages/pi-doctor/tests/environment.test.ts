@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkBinaries, checkContext, checkTrust, parsePythonVersion } from "../src/checks/environment.ts";
+import { checkBinaries, checkContext, checkTrust } from "../src/checks/environment.ts";
 
 describe("checkBinaries", () => {
 	it("reports found and missing binaries", () => {
@@ -13,15 +13,6 @@ describe("checkBinaries", () => {
 		expect(findings[2]?.message).toContain("Pi's copy");
 	});
 
-	it("warns when python3 is older than 3.10", () => {
-		expect(checkBinaries([{ name: "python3", path: "/usr/bin/python3", version: "Python 3.9.6" }])[0]).toMatchObject({ status: "warn", message: expect.stringContaining("older than 3.10") });
-		expect(checkBinaries([{ name: "python3", path: "/usr/bin/python3", version: "Python 3.12.1" }])[0]?.status).toBe("ok");
-	});
-
-	it("parses python versions", () => {
-		expect(parsePythonVersion("Python 3.15.3")).toBe("3.15.3");
-		expect(parsePythonVersion("garbage")).toBeUndefined();
-	});
 });
 
 describe("checkContext", () => {

@@ -1,6 +1,5 @@
-// `memory_search`: ranked keyword search over long-term memory (approved T2 and
-// provisional T1), through `python3 -m sleepkit.search`. Read-only.
-import { execFile } from "node:child_process";
+// Read-only keyword search over approved and provisional memory.
+import { searchStore } from "./sleep/search.js";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
@@ -35,36 +34,15 @@ export interface SearchDetails {
 
 const result = (text: string, details: SearchDetails) => ({ content: [{ type: "text" as const, text }], details });
 
-export type Searcher = (args: string[]) => Promise<SearchHit[] | { error: string }>;
+export type Searcher = (params: SearchParams) => Promise<SearchHit[] | { error: string }>;
 
-export function searchArgs(p: SearchParams): string[] {
-	const args = ["-m", "sleepkit.search", "--json", "--tier", p.tier ?? "all", "--limit", String(Math.min(Math.max(p.limit ?? 8, 1), 25))];
-	if (p.tag) args.push("--tag", p.tag);
-	if (p.project) args.push("--project", p.project);
-	if (p.includeArchived) args.push("--archive");
-	// "--" keeps a query that starts with "-" from being read as a flag.
-	if (p.query?.trim()) args.push("--", ...p.query.trim().split(/\s+/));
-	return args;
-}
-
-export const pythonSearcher: Searcher = (args) =>
-	new Promise((resolve) => {
-		const repo = process.env.SLEEP_REPO || "";
-		if (!repo) return resolve({ error: "sleep runtime not found (SLEEP_REPO is unset)" });
-		execFile(
-			process.env.SLEEP_PYTHON || "python3",
-			args,
-			{ cwd: repo, env: { ...process.env, PYTHONPATH: repo }, timeout: 10000, maxBuffer: 8 << 20, windowsHide: true },
-			(err, stdout, stderr) => {
-				if (err) return resolve({ error: String(stderr || err.message).trim().slice(-400) });
-				try {
-					resolve(JSON.parse(String(stdout)) as SearchHit[]);
-				} catch {
-					resolve({ error: "search returned no JSON" });
-				}
-			},
-		);
-	});
+const nodeSearcher: Searcher = async (params) => {
+	try {
+		return await searchStore(params, process.env, process.env.SLEEP_REPO || process.cwd());
+	} catch (error) {
+		return { error: String(error).slice(-400) };
+	}
+};
 
 export function formatHits(hits: SearchHit[], query: string): string {
 	if (hits.length === 0) return `No memory matches ${JSON.stringify(query)}.`;
@@ -77,7 +55,7 @@ export function formatHits(hits: SearchHit[], query: string): string {
 		.join("\n\n");
 }
 
-export function registerMemorySearch(pi: ExtensionAPI, search: Searcher = pythonSearcher) {
+export function registerMemorySearch(pi: ExtensionAPI, search: Searcher = nodeSearcher) {
 	pi.registerTool({
 		name: "memory_search",
 		label: "Search long-term memory",
@@ -104,7 +82,7 @@ export function registerMemorySearch(pi: ExtensionAPI, search: Searcher = python
 			if (!query.trim() && !params.tag && !params.project) {
 				return result("Give a query, a tag or a project.", { hits: [] });
 			}
-			const found = await search(searchArgs(params));
+			const found = await search({ ...params, limit: Math.min(Math.max(params.limit ?? 8, 1), 25) });
 			if (!Array.isArray(found)) return result(`memory_search failed: ${found.error}`, { hits: [], error: found.error });
 			return result(formatHits(found, query), { hits: found });
 		},

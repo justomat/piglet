@@ -8,7 +8,7 @@
 //            (Persistent=true runs a missed day at boot), or a crontab block without systemd
 //   Windows  Task Scheduler      task "pi-memory-nightly"
 //
-// Every backend runs the same command: `<python> <pkg>/sleep/pi-nightly.py --config <file>
+// Every backend runs the same command: `<node> <pkg>/dist/sleepctl.mjs scheduler --config <file>
 // --log`. The config file holds PATH, PI_BIN and SLEEP_HOME, because schedulers start jobs
 // with a bare environment (and Windows limits a task command to 261 characters). The pass
 // reaches the model through headless `pi -p`.
@@ -27,7 +27,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import os from "node:os";
 import path from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolvePi, resolvePython } from "./python.js";
+import { resolvePi } from "./python.js";
+import { runtimePath, sleepRoot } from "./sleep/paths.js";
 
 export interface NightlyConfig {
 	enabled: boolean;
@@ -98,7 +99,7 @@ export function nextSlot(now: Date, at: NightlyConfig["at"]): Date {
 // ------------------------------------------------------------ job command ----
 
 export interface JobSpec {
-	python: string;
+	node: string;
 	runner: string;
 	configPath: string;
 	config: NightlyConfig;
@@ -107,7 +108,7 @@ export interface JobSpec {
 }
 
 export function jobCommand(spec: JobSpec, catchUp = false): string[] {
-	return [spec.python, spec.runner, "--config", spec.configPath, "--log", ...(catchUp ? ["--catch-up"] : [])];
+	return [spec.node, spec.runner, "scheduler", "--config", spec.configPath, "--log", ...(catchUp ? ["--catch-up"] : [])];
 }
 
 export function configFileText(spec: JobSpec): string {
@@ -373,15 +374,14 @@ export const realHost = (): Host => ({
 });
 
 export function buildSpec(config: NightlyConfig, env: NodeJS.ProcessEnv = process.env, platform = process.platform): JobSpec | null {
-	const repo = env.SLEEP_REPO || "";
-	const runner = path.join(repo, "pi-nightly.py");
-	if (!repo || !existsSync(runner)) return null;
+	const runner = runtimePath("sleepctl");
+	if (!existsSync(runner)) return null;
 	const sleepHome = env.SLEEP_HOME || path.join(os.homedir(), ".sleep");
-	const jobEnv: Record<string, string> = { SLEEP_HOME: sleepHome, PATH: env.PATH || env.Path || "", SLEEP_HOST_TRANSPORT: "pi" };
+	const jobEnv: Record<string, string> = { SLEEP_HOME: sleepHome, PATH: env.PATH || env.Path || "", SLEEP_REPO: env.SLEEP_REPO || sleepRoot };
 	const pi = resolvePi(env, platform);
 	if (pi) jobEnv.PI_BIN = pi;
 	return {
-		python: resolvePython(env, platform),
+		node: process.execPath,
 		runner,
 		configPath: path.join(sleepHome, "pi-memory-nightly.config.json"),
 		config,

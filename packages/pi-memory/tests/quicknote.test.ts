@@ -16,16 +16,17 @@ let input: InputHandler;
 beforeAll(async () => {
 	vi.stubEnv("SLEEP_HOME", home);
 	vi.stubEnv("SLEEP_REPO", repo);
-	vi.stubEnv("SLEEPCTL", path.join(repo, "sleep.py"));
+	vi.stubEnv("SLEEPCTL", "");
 	vi.stubEnv("SLEEP_DISABLE", "");
 	vi.stubEnv("SLEEP_LLM_INVOKED", "");
 	const mod = await import("../sleep/extension/index.ts");
+	const { nodeSleep } = await import("../src/sleep/host.js");
 	parseQuickNote = mod.parseQuickNote;
 	const handlers = new Map<string, InputHandler>();
 	mod.default({
 		on: (event: string, fn: InputHandler) => handlers.set(event, fn),
 		registerCommand: () => {},
-	});
+	}, nodeSleep);
 	input = handlers.get("input") as InputHandler;
 });
 

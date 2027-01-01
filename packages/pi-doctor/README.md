@@ -23,7 +23,7 @@ In the terminal UI the report opens in an overlay. Scroll with `↑`/`↓`, `PgU
 
 | Group | What it checks |
 |---|---|
-| Install | Pi version against the latest on npm (3 s timeout, skipped when `PI_OFFLINE` is set), Node against Pi's `engines`, and `git`, `rg`, `fd`, `python3` on `PATH` (Python 3.10 or later for pi-memory) |
+| Install | Pi version against the latest on npm (3 s timeout, skipped when `PI_OFFLINE` is set), Node against Pi's `engines`, and `git`, `rg` and `fd` on `PATH` |
 | Settings | Global and project `settings.json` parse, deprecated keys, likely typos of Pi keys, user-only keys in project settings, project trust for the current folder |
 | Extensions | Configured packages missing on disk, local package paths that do not exist, packages listed twice, a package installed alone and inside a collection such as `@geraldi/piglet`, duplicate command names (`/name:1`, `/name:2`), tool name collisions and built-in tools replaced by extensions |
 | Skills | Skills with the same name (which copy wins and which are shadowed), invalid `SKILL.md` frontmatter, `-path` exclusions that no longer exist |
