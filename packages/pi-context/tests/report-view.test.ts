@@ -1,7 +1,7 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
 import { type TUI, visibleWidth } from "@earendil-works/pi-tui";
 import { describe, expect, it, vi } from "vitest";
-import { ReportView } from "../../../lib/report-view.ts";
+import { ReportView } from "@geraldi/pi-shared/report-view";
 
 const plainTheme = {
 	fg: (_color: string, text: string) => text,

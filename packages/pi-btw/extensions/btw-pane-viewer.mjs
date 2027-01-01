@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { copyTextToClipboardSync } from "../../../lib/clipboard.ts";
+import { copyTextToClipboardSync } from "@geraldi/pi-shared/clipboard";
 
 const stateFilePath = process.argv[2];
 const actionFilePath = process.argv[3];

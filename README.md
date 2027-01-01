@@ -58,7 +58,7 @@ npm run check
 
 Each folder in `packages/` is a separate npm package with its own version. The root `package.json` is the collection. After you add a package or change its `pi`, `files` or `peerDependencies` fields, run `npm run sync` to update the root.
 
-`lib/` holds private shared code. Package builds include the code they use. Users do not install `lib/` separately.
+`packages/pi-shared` (`@geraldi/pi-shared`) holds private shared code. It is never published. Packages import it by name as a dev dependency, and their builds bundle the code they use. Users do not install it separately.
 
 ## Release
 

@@ -6,6 +6,11 @@ import { build } from "esbuild";
 
 // Keep the .ts output for Pi's host module resolution. See the measurement in
 // packages/pi-memory/observational/scripts/build.js. Node commands use .mjs.
+
+// The private @geraldi/pi-shared workspace is never published, so each consumer
+// bundles it. Record which of its files a build read for release detection.
+const SHARED_PACKAGE_DIR = "packages/pi-shared/";
+
 export async function buildPackage(options) {
 	const tracking = process.env.PIGLET_BUILD_INPUTS;
 	const result = await build({
@@ -19,7 +24,7 @@ export async function buildPackage(options) {
 	if (tracking) {
 		const root = path.resolve(import.meta.dirname, "..");
 		const relative = (file) => path.relative(root, path.resolve(file)).split(path.sep).join("/");
-		const inputs = Object.keys(result.metafile.inputs).map(relative).filter((file) => file.startsWith("lib/"));
+		const inputs = Object.keys(result.metafile.inputs).map(relative).filter((file) => file.startsWith(SHARED_PACKAGE_DIR));
 		inputs.push(relative(fileURLToPath(import.meta.url)));
 		writeFileSync(path.join(tracking, `${process.pid}-${crypto.randomUUID()}.json`), JSON.stringify({
 			manifest: relative("package.json"), inputs,

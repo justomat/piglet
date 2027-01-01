@@ -1,0 +1,16 @@
+{
+  "name": "@geraldi/pi-shared",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Private code shared by piglet packages. Never published: each consumer's esbuild build bundles the parts it imports.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    "./clipboard": "./src/clipboard.ts",
+    "./report-view": "./src/report-view.ts"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  }
+}

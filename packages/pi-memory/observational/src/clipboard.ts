@@ -1,7 +1,7 @@
 import {
 	getPlatformClipboardCommands,
 	runClipboardCommandAsync,
-} from "../../../../lib/clipboard.js";
+} from "@geraldi/pi-shared/clipboard";
 
 export interface ClipboardCommand {
 	command: string;

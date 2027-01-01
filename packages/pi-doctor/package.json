@@ -51,6 +51,7 @@
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "^1.12.0",
     "@earendil-works/pi-tui": "^1.12.0",
+    "@geraldi/pi-shared": "*",
     "@types/node": "^22.15.0",
     "esbuild": "^0.28.2",
     "typescript": "^5.8.3",
