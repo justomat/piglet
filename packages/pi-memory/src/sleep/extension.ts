@@ -32,13 +32,13 @@ import type {
 	ExtensionHandler,
 	SessionCompactEvent,
 } from "@earendil-works/pi-coding-agent";
-import { sleepHome } from "./records.js";
+import { sleepDisabled, sleepHome } from "./settings.js";
 import type { SleepRuntime } from "./runtime.js";
 import { parseQuickNote, parseSleepCommand, quickNoteArgs, type QuickNote } from "./user-input.js";
 
 const TRACE_LIMIT = 256 * 1024;
 const PROVISIONAL_TYPE = "sleep-provisional-memory";
-const DISABLED = () => process.env.SLEEP_DISABLE === "1" || process.env.SLEEP_LLM_INVOKED === "1";
+const DISABLED = () => sleepDisabled();
 
 // OmO/senpi extend two Pi events and read a third `on` argument; Pi ignores all three.
 type ContextEventCompat = ContextEvent & { source?: string };

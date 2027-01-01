@@ -3,18 +3,17 @@ import { closeSync, mkdirSync, openSync } from "node:fs";
 import path from "node:path";
 import { cli } from "./cli.js";
 import { capture } from "./capture.js";
-import { runtimePath, sleepRoot } from "./paths.js";
-import { sleepHome } from "./records.js";
+import { resolveSleepRoot, runtimePath, sleepDisabled, sleepHome } from "./settings.js";
 import type { SleepHook, SleepRuntime } from "./runtime.js";
 
-const enabled = () => process.env.SLEEP_DISABLE !== "1" && process.env.SLEEP_LLM_INVOKED !== "1";
+const enabled = () => !sleepDisabled();
 
 export const nodeSleep: SleepRuntime = {
-	repo: sleepRoot,
+	get repo() { return resolveSleepRoot(); },
 	cliPath: runtimePath("sleepctl"),
 	async invoke(args: string[]) {
 		if (!enabled()) return { ok: false, reason: "sleep disabled (SLEEP_DISABLE=1)" };
-		const result = await cli(args, { cwd: sleepRoot, env: { ...process.env, SLEEP_HOST_TRANSPORT: "pi" } });
+		const result = await cli(args, { cwd: resolveSleepRoot(), env: { ...process.env, SLEEP_HOST_TRANSPORT: "pi" } });
 		return { ok: result.status === 0, stdout: result.stdout };
 	},
 	async hook(hook: SleepHook) {
@@ -46,7 +45,7 @@ export const nodeSleep: SleepRuntime = {
 		}
 		try {
 			const child = spawn(process.execPath, [runtimePath("sleepctl"), ...args], {
-				cwd: sleepRoot, env: { ...process.env, SLEEP_HOST_TRANSPORT: "pi" }, detached: true, windowsHide: true, stdio: ["ignore", fd ?? "ignore", fd ?? "ignore"],
+				cwd: resolveSleepRoot(), env: { ...process.env, SLEEP_HOST_TRANSPORT: "pi" }, detached: true, windowsHide: true, stdio: ["ignore", fd ?? "ignore", fd ?? "ignore"],
 			});
 			child.on("error", () => {});
 			child.unref();
