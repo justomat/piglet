@@ -1,31 +1,9 @@
 // Read-only keyword search over approved and provisional memory.
-import { searchStore } from "./sleep/search.js";
+import { searchStore, type SearchHit, type SearchParams } from "./sleep/search.js";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
-export interface SearchHit {
-	id: string;
-	ref: string;
-	tier: "t2" | "t1" | "archived";
-	status: string;
-	kind: string;
-	source: string;
-	date: string;
-	cwd: string;
-	tags: string[];
-	path: string;
-	score: number;
-	text: string;
-}
-
-export interface SearchParams {
-	query?: string;
-	tier?: "all" | "t2" | "t1";
-	tag?: string;
-	project?: string;
-	limit?: number;
-	includeArchived?: boolean;
-}
+export type { SearchHit, SearchParams };
 
 export interface SearchDetails {
 	hits: SearchHit[];

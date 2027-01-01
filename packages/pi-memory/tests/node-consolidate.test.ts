@@ -3,8 +3,8 @@ import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, real
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { archiveSnapshot, readBuffer, type BufferRecord } from "../src/sleep/buffer.js";
-import { addCandidate, listCandidates } from "../src/sleep/candidates.js";
+import { archiveSnapshot, readBuffer, type BufferRecord } from "../src/sleep/store/index.js";
+import { addCandidate, listCandidates } from "../src/sleep/store/index.js";
 import {
 	BUFFER_WINDOW, PROPOSAL_SEP, bufferCwd, bufferProjects, distill, hoursSince, parseProposal,
 	parseStdout, runSleep, sleepGate, splitBlocks, urgency, type ModelResult, type SleepDependencies,

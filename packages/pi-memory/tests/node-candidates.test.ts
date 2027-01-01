@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from "node:f
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
-import { addCandidate, demote, getCandidate, keep, listCandidates, promote, refuse, supersede } from "../src/sleep/candidates.js";
-import { parseRecord } from "../src/sleep/records.js";
+import { addCandidate, demote, getCandidate, keep, listCandidates, promote, refuse, supersede } from "../src/sleep/store/index.js";
+import { parseRecord } from "../src/sleep/store/index.js";
 
 const begin = "<!-- sleep:begin (managed by sleepctl; lines here are appended, never rewritten) -->";
 const end = "<!-- sleep:end -->";

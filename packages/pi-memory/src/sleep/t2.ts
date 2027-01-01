@@ -1,5 +1,13 @@
-import type { T2Block } from "../t2.js";
-import { clip, descending, markdownRecords, memoryDir, type Environment } from "./records.js";
+import { clip, descending, type Environment } from "./records.js";
+import { listTier, memoryDir } from "./store/index.js";
+
+/** Approved memory rendered for a system prompt, with the directory it was read from. */
+export interface T2Block {
+	dir: string;
+	total: number;
+	shown: number;
+	text: string;
+}
 
 const priority = new Map([["preference", 0], ["procedure", 1], ["warning", 2]]);
 
@@ -7,7 +15,7 @@ export async function renderT2(env: Environment = process.env, cwd = process.cwd
 	const dir = await memoryDir(env, cwd);
 	const budget = Number(env.PI_MEMORY_T2_MAX_CHARS || 16000);
 	if (!Number.isInteger(budget)) throw new Error("PI_MEMORY_T2_MAX_CHARS must be an integer");
-	const rows = (await markdownRecords(dir)).map(({ ref, meta, body }) => {
+	const rows = (await listTier("t2", env, cwd, { memoryDir: dir })).map(({ ref, meta, body }) => {
 		const when = (meta.get("event_at") || meta.get("ts") || "").slice(0, 10);
 		const order = meta.get("promoted_at") || meta.get("ts") || "";
 		const line = `- [${ref}] ${when ? when + " " : ""}${clip(body.replace(/\s+/g, " ").trim(), 400)}`;

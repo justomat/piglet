@@ -7,14 +7,9 @@
 import { statSync } from "node:fs";
 import path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { renderT2 } from "./sleep/t2.js";
+import { renderT2, type T2Block } from "./sleep/t2.js";
 
-export interface T2Block {
-	dir: string;
-	total: number;
-	shown: number;
-	text: string;
-}
+export type { T2Block };
 
 export type T2Loader = () => Promise<T2Block | null>;
 

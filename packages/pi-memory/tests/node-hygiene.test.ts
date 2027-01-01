@@ -92,11 +92,11 @@ describe("doctor", () => {
 		candidate("crefused", fix, { status: "refused" });
 		const hit = { issue: "contradicting-candidates", pair: ["cdoc", "cfix"], similarity: 0.6 };
 		expect(await doctor(options)).toEqual([
-			{ ...hit, older: "cdoc", newer: "cfix", suggest: "sleep.py supersede cdoc cfix" },
+			{ ...hit, older: "cdoc", newer: "cfix", suggest: "sleepctl supersede cdoc cfix" },
 		]);
 		candidate("cfix", fix, { ts: recordedEarly });
 		expect(await doctor(options)).toEqual([
-			{ ...hit, older: "cfix", newer: "cdoc", suggest: "sleep.py supersede cfix cdoc" },
+			{ ...hit, older: "cfix", newer: "cdoc", suggest: "sleepctl supersede cfix cdoc" },
 		]);
 		candidate("cdoc", old, { ts: recordedLate, status: "superseded" });
 		expect(await doctor(options)).toEqual([]);
@@ -108,7 +108,7 @@ describe("doctor", () => {
 		candidate("b", "the deploy host uses mars no longer staging");
 		expect(await doctor(options)).toEqual([
 			{ issue: "contradicting-candidates", pair: ["a", "b"], similarity: 0.62,
-				older: "a", newer: "b", suggest: "sleep.py supersede a b" },
+				older: "a", newer: "b", suggest: "sleepctl supersede a b" },
 		]);
 	});
 

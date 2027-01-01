@@ -1,20 +1,21 @@
-import { readFile, readdir, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { parseArgs } from "node:util";
-import { archiveSnapshot, code, readBuffer } from "./buffer.js";
 import { capture, kinds } from "./capture.js";
-import { addCandidate, demote, getCandidate, keep, listCandidates, promote, recordInjection, refuse, supersede, type ReviewResult } from "./candidates.js";
 import { distill, runSleep } from "./consolidate.js";
 import { dreamStore } from "./dream-store.js";
 import { runPiModel } from "./model.js";
 import { sleepRoot } from "./paths.js";
-import { loadReplayTasks, planReplay, renderReplayPlan, replayDue, replayQualityLine, runReplay, summarizeReplayQuality, writeReplayReport } from "./replay.js";
-import { readReplayState, writeState } from "./state.js";
+import { loadReplayTasks, planReplay, readReplayState, renderReplayPlan, replayDue, replayQualityLine, runReplay, summarizeReplayQuality, writeReplayReport } from "./replay.js";
 import { withSleepSettings } from "./settings.js";
 import { doctor, formatDoctor } from "./hygiene.js";
 import { provisionalContext } from "./inject.js";
 import { mine } from "./mine.js";
-import { markdownRecords, memoryDir, sleepHome, type Environment } from "./records.js";
+import { sleepHome, type Environment } from "./records.js";
+import {
+	addCandidate, demote, getCandidate, keep, listCandidates, listQuarantine, listTier, memoryDir, promote, pruneBuffer, readBuffer,
+	recordInjection, refuse, supersede, writeState, type ReviewResult,
+} from "./store/index.js";
 
 export type CliResult = { status: number; stdout: string };
 const output = (stdout: string, status = 0): CliResult => ({ stdout, status });
@@ -44,34 +45,21 @@ const help = () => `Usage: node sleepctl.mjs <${Object.keys(options).join("|")}>
 const missing = (result: ReviewResult, prefix: string) => result.ok ? output(`${prefix} ${result.message}`) : output(`REFUSED ${result.reason}`, 3);
 
 async function status(env: Environment, cwd: string, verbose: boolean) {
-	const home = sleepHome(env);
 	const dir = await memoryDir(env, cwd);
 	const [snapshot, active, all, records, quarantine] = await Promise.all([
-		readBuffer(env), listCandidates("provisional", env, cwd), listCandidates(undefined, env, cwd), markdownRecords(dir),
-		readdir(path.join(home, ".quarantine")).catch(error => { if (code(error, "ENOENT")) return []; throw error; }),
+		readBuffer(env), listCandidates("provisional", env, cwd), listCandidates(undefined, env, cwd), listTier("t2", env, cwd, { memoryDir: dir }),
+		listQuarantine(env, cwd),
 	]);
 	const count = Object.values(snapshot).flat().length;
 	const lines = ["sleep memory: T0=disposable captures, T1=provisional awaiting review, T2=permanent (promote-only)",
 		`T0 buffer      ${count} records / ${Object.keys(snapshot).length} files  (captured while you worked)`,
 		`T1 candidates  ${active.length} provisional, ${all.filter(row => row.meta.get("status") === "refused").length} refused, ${all.length} total  (distilled, shown as unverified context)`,
-		`   quarantine  ${quarantine.filter(name => name.endsWith(".json")).length} parked (needs human eyes)`,
+		`   quarantine  ${quarantine.length} parked (needs human eyes)`,
 		`T2 canonical   ${dir}  (${records.length} permanent records; only you can promote)`,
 	];
 	if (active.length) lines.push("", "provisional (context only, never directives):", ...active.slice(-12).map(row => `  ${row.id}  ${row.meta.get("source") ?? "?"}  ${row.meta.get("trust") ?? "?"}  ${row.body.replace(/\n/g, " ").slice(0, 88)}`));
 	if (verbose) lines.push(...(await doctor({ env, cwd })).map(finding => "doctor: " + JSON.stringify(finding).slice(0, 160)));
 	return lines.join("\n");
-}
-
-async function explicitPrune(env: Environment, session: string, hours: number) {
-	const snapshot = await readBuffer(env, session);
-	if (hours) {
-		const cutoff = Date.now() - hours * 3600000;
-		for (const file of Object.keys(snapshot)) {
-			const info = await stat(path.join(sleepHome(env), "buffer", file)).catch(error => { if (!code(error, "ENOENT")) throw error; });
-			if (!info || info.mtimeMs >= cutoff) delete snapshot[file];
-		}
-	}
-	return archiveSnapshot(snapshot, env);
 }
 
 export async function cli(argv: readonly string[], { env = process.env, cwd = process.cwd(), stdin = async () => "" }: { env?: Environment; cwd?: string; stdin?: () => Promise<string> } = {}): Promise<CliResult> {
@@ -139,7 +127,7 @@ export async function cli(argv: readonly string[], { env = process.env, cwd = pr
 			}
 			case "promote": return missing(await promote(id, { memoryDir: str("memory-dir"), dryRun: flag("dry-run"), confirmed: flag("confirmed-by-user") }, env, cwd), "PROMOTED");
 			case "refuse": return missing(await refuse(id, str("note") ?? "", env, cwd), "REFUSED");
-			case "prune": return json(await explicitPrune(env, str("session") ?? "", number("older-than", 0)));
+			case "prune": return json(await pruneBuffer(env, str("session") ?? "", number("older-than", 0)));
 			case "inject": {
 				const block = await provisionalContext({ project: str("project"), query: str("query"), topic: str("topic"), limit: number("max", 12), full: flag("full") }, env);
 				await recordInjection(block.ids, env, cwd);
