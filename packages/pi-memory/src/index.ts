@@ -7,18 +7,17 @@
 // dream pass learns from the same notes that keep the current session small.
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import observationalMemory from "../observational/src/index.js";
-import sleep from "../sleep/extension/index.ts";
 import { createSleepBridge } from "./bridge.js";
 import { registerNightly } from "./nightly.js";
+import sleep from "./sleep/extension.js";
 import { nodeSleep } from "./sleep/host.js";
-import { runtimePath, sleepRoot } from "./sleep/paths.js";
 import { registerMemorySearch } from "./search.js";
 import { registerT2Context } from "./t2.js";
 
 export default function piMemory(pi: ExtensionAPI) {
 	// A nested `pi -p` started by the dream pass must not load memory again.
 	if (process.env.SLEEP_LLM_INVOKED === "1") return;
-	sleep(pi, { ...nodeSleep, repo: sleepRoot, cliPath: runtimePath("sleepctl") });
+	sleep(pi, nodeSleep);
 	registerT2Context(pi);
 	registerNightly(pi);
 	registerMemorySearch(pi);

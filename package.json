@@ -54,7 +54,6 @@
     "packages/pi-memory/observational/README.md",
     "packages/pi-memory/observational/LICENSE",
     "packages/pi-memory/observational/docs/",
-    "packages/pi-memory/sleep/extension/index.ts",
     "packages/pi-memory/sleep/skills/sleep/SKILL.md",
     "packages/pi-memory/sleep/prompts/*.md",
     "packages/pi-memory/sleep/replay/tasks.json",
