@@ -11,7 +11,7 @@ The installed Sleep extension sets `SLEEPCTL` to the command-line entry point. W
 node "$SLEEPCTL" <command>
 ```
 
-For standalone Sleep, use `python3 "$SLEEPCTL"` instead if the entry point ends in `.py`. If `SLEEPCTL` is empty, ask the user to reload the memory extension. Do not guess a path.
+If `SLEEPCTL` is empty, ask the user to reload the memory extension. Do not guess a path.
 
 ## User-facing command
 

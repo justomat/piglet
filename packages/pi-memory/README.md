@@ -133,7 +133,7 @@ Set `"nightly": false` (or `PI_MEMORY_NIGHTLY=off`) to turn it off. The schedule
 
 Existing Sleep records stay in place. Close old Pi sessions before upgrading and open a new session to update the scheduler. Update any recall clients to use the Node command above. Do not run a standalone Python Sleep writer against the same `SLEEP_HOME` while the Node runtime is writing. The two runtimes do not share write locks.
 
-Recall can also read the older `pi-memory` plugin files without importing them. The standalone Python import script for those files is not part of the npm package.
+Recall can also read the older `pi-memory` plugin files without importing them. The standalone Python import script for those files was removed with the Python runtime.
 
 ## Configuration
 
@@ -160,7 +160,7 @@ The Node runtime supports Pi and Claude model transports, but not the standalone
 ## Changes from upstream
 
 - `src/` is new. It holds the combined entry and the bridge.
-- `src/sleep/` contains the Node Sleep runtime and read-only MCP recall server. Standalone Python Sleep remains in the source checkout.
+- `src/sleep/` contains the Node Sleep runtime and read-only MCP recall server. The standalone Python Sleep runtime was removed. `sleep/` keeps only the Pi extension, prompts, replay tasks, skill and docs.
 - `observational/src` imports `Type` from `typebox`, as Pi 1.12 recommends.
 - `observational/tests/oauth-end-to-end.test.ts` also mocks `/chat/completions`, because Pi 1.12 sends `kimi-coding` requests to that endpoint.
 
@@ -170,6 +170,8 @@ Both upstream histories are kept in this repository. To pull upstream changes:
 git subtree pull --prefix=observational https://github.com/elpapi42/pi-observational-memory.git master
 git subtree pull --prefix=sleep https://github.com/aydinnyunus/sleep.git main
 ```
+
+A `sleep` subtree pull brings back the upstream Python runtime. Delete those files again after the pull.
 
 ## Develop
 
