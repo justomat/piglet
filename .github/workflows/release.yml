@@ -20,9 +20,6 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
       - run: npm ci
       - name: Changed packages have a new version
         if: github.event_name == 'pull_request'

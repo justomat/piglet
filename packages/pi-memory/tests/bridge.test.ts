@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -133,26 +132,26 @@ describe("createSleepBridge", () => {
 	});
 });
 
-describe("sleepkit.omcapture", () => {
-	it("writes agent-sourced T0 records into the buffer", () => {
+describe("native bridge capture", () => {
+	it("writes agent-sourced T0 records into the buffer", async () => {
 		const home = mkdtempSync(path.join(tmpdir(), "pi-memory-sleep-"));
-		const repo = path.resolve(__dirname, "../sleep");
-		const out = execFileSync("python3", ["-m", "sleepkit.omcapture"], {
-			cwd: repo,
-			env: { ...process.env, PYTHONPATH: repo, SLEEP_HOME: home },
-			input: JSON.stringify({
-				session: "s-1",
-				cwd: "/work/repo",
-				items: itemsFor(REFLECTIONS_RECORDED, reflections, "important"),
-			}),
-		}).toString();
-		expect(JSON.parse(out)).toMatchObject({ accepted: 1, refused: [] });
-		const buffer = path.join(home, "buffer");
-		const text = readdirSync(buffer)
-			.map((f) => readFileSync(path.join(buffer, f), "utf8"))
-			.join("\n");
-		expect(text).toContain("The project ships as @geraldi/pi-memory");
-		expect(text).toContain("agent");
-		expect(text).toContain("om:dddddddddddd");
+		const old = process.env.SLEEP_HOME;
+		process.env.SLEEP_HOME = home;
+		try {
+			const { pi, fire } = fakePi();
+			const bridge = createSleepBridge(pi);
+			fire("turn_end", { cwd: "/work/repo", sessionManager: { getSessionId: () => "s-1" } });
+			const tapped = bridge.wrap(pi) as unknown as { appendEntry: (t: string, d: unknown) => void };
+			tapped.appendEntry(REFLECTIONS_RECORDED, reflections);
+			await bridge.idle();
+			const buffer = path.join(home, "buffer");
+			const text = readdirSync(buffer).map((f) => readFileSync(path.join(buffer, f), "utf8")).join("\n");
+			expect(text).toContain("The project ships as @geraldi/pi-memory");
+			expect(text).toContain("agent");
+			expect(text).toContain("om:dddddddddddd");
+		} finally {
+			if (old === undefined) delete process.env.SLEEP_HOME;
+			else process.env.SLEEP_HOME = old;
+		}
 	});
 });

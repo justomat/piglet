@@ -1,4 +1,3 @@
-import { compareVersions } from "./version.ts";
 import { type Finding, ok, warn } from "../types.ts";
 
 export interface BinaryFacts {
@@ -15,14 +14,7 @@ const BINARY_PURPOSE: Record<string, string> = {
 	git: "git packages, diffs and most agent workflows",
 	rg: "grep tool and fast search",
 	fd: "find tool and file search",
-	python3: "Python tools such as pi-memory",
 };
-
-export const MIN_PYTHON = "3.10";
-
-export function parsePythonVersion(output: string): string | undefined {
-	return /Python\s+(\d+\.\d+(?:\.\d+)?)/.exec(output)?.[1];
-}
 
 export function checkBinaries(binaries: readonly BinaryFacts[]): Finding[] {
 	return binaries.map((binary) => {
@@ -30,12 +22,6 @@ export function checkBinaries(binaries: readonly BinaryFacts[]): Finding[] {
 		if (!binary.path) {
 			const fix = binary.name === "rg" || binary.name === "fd" ? `Install ${binary.name} (Pi can also download it into its bin directory on first use)` : `Install ${binary.name} and make sure it is on PATH`;
 			return warn(`${binary.name} not found on PATH (used for ${purpose})`, fix);
-		}
-		if (binary.name === "python3") {
-			const version = binary.version ? parsePythonVersion(binary.version) : undefined;
-			if (version && compareVersions(version, MIN_PYTHON) < 0) {
-				return warn(`python3 ${version} at ${binary.path} is older than ${MIN_PYTHON} (pi-memory needs ${MIN_PYTHON}+)`, `Install Python ${MIN_PYTHON}+ (for example \`mise use -g python@3.12\`)`);
-			}
 		}
 		const label = !binary.version ? binary.name : binary.version.toLowerCase().startsWith(binary.name) ? binary.version : `${binary.name} ${binary.version}`;
 		return ok(`${label} (${binary.path}${binary.piManaged ? ", Pi's copy" : ""})`);

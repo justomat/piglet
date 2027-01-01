@@ -86,9 +86,7 @@ const LOG_DIR = path.join(SLEEP_HOME, "logs");
 
 // The npm package can live anywhere under Pi's managed package directory. Export the resolved
 // paths so the packaged skill and shell tools use the exact same runtime as the extension.
-process.env.SLEEP_REPO ||= REPO;
-process.env.SLEEPCTL ||= SLEEPCTL;
-process.env.SLEEP_HOME ||= SLEEP_HOME;
+
 
 /** Same shape as paths.now() in Python: local time + UTC offset (guards against timezone confusion). */
 function ts() {
@@ -264,6 +262,13 @@ export function parseQuickNote(input) {
 }
 
 export default function sleep(pi, options = {}) {
+  process.env.SLEEP_REPO ||= options.repo || REPO;
+  if (options.cliPath) process.env.SLEEPCTL = options.cliPath;
+  else process.env.SLEEPCTL ||= SLEEPCTL;
+  process.env.SLEEP_HOME ||= SLEEP_HOME;
+  const invoke = options.invoke || sleepctl;
+  const detach = options.detach || runDetached;
+  const hook = options.hook || runHook;
   // tool_execution_end carries no arguments, so the path is mapped from the start event. Only the
   // path is kept: start args of a write/edit call hold a whole file body, and holding up to 512 of
   // those for the life of a session is a leak of exactly the content we are trying not to duplicate.
@@ -305,7 +310,7 @@ export default function sleep(pi, options = {}) {
     const q = String(query || "").trim().slice(0, 2000);
     if (q) args.push("--query", q);
     // 5s, not the 20s default: this runs before the human's first reply is worth waiting on.
-    const res = await sleepctl(args, 5000);
+    const res = await invoke(args, 5000);
     const text = (res.stdout || "").trim();
     block = text.includes("<provisional-memory") ? text : "";
     note("publish", block
@@ -326,7 +331,7 @@ export default function sleep(pi, options = {}) {
     const session = sessionId(ctx);
     if (session) args.push("--session", session);
     if (ctx?.cwd) args.push("--cwd", ctx.cwd);
-    const out = await sleepctl(args, 10000);
+    const out = await invoke(args, 10000);
     const text = (out.stdout || out.stderr || out.reason || "no output").trim();
     const id = /^OK\s+(\S+)/m.exec(text)?.[1] || "";
     // The kind and the size, never the words: this log is not redacted.
@@ -352,7 +357,7 @@ export default function sleep(pi, options = {}) {
     if (quick) return saveQuickNote(quick, ctx);
     const text = typeof event?.text === "string" ? event.text.trim() : "";
     if (!text) return;
-    void runHook("capture", {
+    void hook("capture", {
       hook_event_name: "UserPromptSubmit",
       prompt: text.slice(0, 8000),
       session_id: sessionId(ctx),
@@ -389,7 +394,7 @@ export default function sleep(pi, options = {}) {
     started.delete(key);
     if (event?.isError) return; // reading a nonexistent file does not mean "touched the file"
     if (!begin?.path) return;   // calls without a path (bash/eval): don't spawn a process for nothing
-    void runHook("capture-tool", {
+    void hook("capture-tool", {
       hook_event_name: "PostToolUse",
       tool_name: begin.toolName || String(event?.toolName || ""),
       tool_input: { [begin.pathKey || "file_path"]: begin.path },
@@ -407,7 +412,7 @@ export default function sleep(pi, options = {}) {
       return;
     }
     note("session_compact", `reason=${event?.reason || "?"}`);
-    runDetached(wakeArgs()); // gated: the transport never forces a model call
+    detach(wakeArgs()); // gated: the transport never forces a model call
     block = "";
     void loadBlock(ctx);
   });
@@ -447,7 +452,7 @@ export default function sleep(pi, options = {}) {
     let idle = "?";
     try { idle = String(ctx?.isIdle?.()); } catch { /* older engine */ }
     note("agent_settled", `idle=${idle}`);
-    runDetached(wakeArgs());
+    detach(wakeArgs());
   });
 
   pi.registerCommand("sleep", {
@@ -484,11 +489,11 @@ export default function sleep(pi, options = {}) {
       // log is not redacted (safety.redact runs on the way into the store, not on the way out here).
       note("command", `verb=${verb} argc=${rest.length} cwd=${ctx?.cwd || "?"}`);
       if (detached) {
-        runDetached(invocation, verb === "replay" ? "replay.log" : "hook.log");
+        detach(invocation, verb === "replay" ? "replay.log" : "hook.log");
         ctx.ui?.notify?.(`sleep: ${verb} runs detached, the result is written into ~.sleep/logs`, "info");
         return;
       }
-      const out = await sleepctl(invocation);
+      const out = await invoke(invocation);
       const text = (out.stdout || out.stderr || out.reason || "no output").trim();
       note("command_result", `verb=${verb} ok=${out.ok} ${text.split("\n")[0]}`);
       ctx.ui?.notify?.(text.slice(0, 4000), out.ok ? "info" : "error");

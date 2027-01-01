@@ -2,13 +2,11 @@
 //
 // Observational memory writes its notes as Pi session entries through `pi.appendEntry`. The
 // bridge taps that call, picks the notes worth keeping across sessions, and sends them to
-// sleep's T0 buffer in one background Python call. The dream pass later turns the buffer into
+// sleep's T0 buffer in the background. The dream pass later turns the buffer into
 // provisional (T1) memory, and only the human's `promote` makes anything permanent (T2).
 //
 // Nothing here throws into the agent loop and nothing is awaited by a Pi event handler.
-import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
-import path from "node:path";
+import { capture } from "./sleep/capture.js";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 export const OBSERVATIONS_RECORDED = "om.observations.recorded";
@@ -87,39 +85,17 @@ export function tapAppendEntry(pi: ExtensionAPI, onAppend: (customType: string, 
 
 export interface SleepBridge {
 	wrap(pi: ExtensionAPI): ExtensionAPI;
-	/** Resolves when queued captures have been handed to Python (for tests and shutdown). */
+	/** Resolves when queued captures have finished (for tests and shutdown). */
 	idle(): Promise<void>;
 }
 
 type Sender = (payload: { session: string; cwd: string; items: CaptureItem[] }) => Promise<void>;
 
-/** Send one batch to `python3 -m sleepkit.omcapture`. Never rejects. */
-export const pythonSender: Sender = (payload) =>
-	new Promise((resolve) => {
-		const repo = process.env.SLEEP_REPO || "";
-		if (!repo || !existsSync(path.join(repo, "sleepkit", "omcapture.py"))) return resolve();
-		try {
-			const child = spawn(process.env.SLEEP_PYTHON || "python3", ["-m", "sleepkit.omcapture"], {
-				cwd: repo,
-				env: { ...process.env, PYTHONPATH: repo },
-				stdio: ["pipe", "ignore", "ignore"],
-			});
-			const timer = setTimeout(() => child.kill("SIGKILL"), 15000);
-			timer.unref?.();
-			const done = () => {
-				clearTimeout(timer);
-				resolve();
-			};
-			child.on("error", done);
-			child.on("close", done);
-			child.stdin.on("error", () => {});
-			child.stdin.end(JSON.stringify(payload));
-		} catch {
-			resolve();
-		}
-	});
+const nodeSender: Sender = async ({ session, cwd, items }) => {
+	for (const item of items.slice(0, 200)) await capture({ ...item, session, cwd, source: "agent" });
+};
 
-export function createSleepBridge(pi: ExtensionAPI, send: Sender = pythonSender): SleepBridge {
+export function createSleepBridge(pi: ExtensionAPI, send: Sender = nodeSender): SleepBridge {
 	let session = "";
 	let cwd = "";
 	let chain: Promise<void> = Promise.resolve();

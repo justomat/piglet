@@ -72,6 +72,6 @@ describe("registerT2Context", () => {
 	it("tells the agent how to capture", () => {
 		const text = renderSection({ dir: "/m", total: 3, shown: 1, text: "- [a] x" });
 		expect(text).toContain("1 of 3 approved records");
-		expect(text).toContain("capture --source user");
+		expect(text).toContain("/sleep capture <text>");
 	});
 });

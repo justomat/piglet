@@ -34,7 +34,7 @@ const NPM_LATEST_TIMEOUT_MS = 3_000;
 const BINARY_VERSION_TIMEOUT_MS = 3_000;
 const MCP_CONNECT_WAIT_MS = 6_000;
 const BUILTIN_TOOL_NAMES = new Set(["read", "bash", "powershell", "edit", "write", "grep", "find", "ls"]);
-const COMMON_BINARIES = ["git", "rg", "fd", "python3"];
+const COMMON_BINARIES = ["git", "rg", "fd"];
 
 /** Reads a text file; undefined when it does not exist. Other errors propagate to the check. */
 function readText(file: string): string | undefined {

@@ -42,10 +42,6 @@
     "observational/docs/",
     "sleep/extension/index.ts",
     "sleep/skills/sleep/SKILL.md",
-    "sleep/sleep.py",
-    "sleep/pi-nightly.py",
-    "sleep/recall-mcp.py",
-    "sleep/sleepkit/*.py",
     "sleep/prompts/*.md",
     "sleep/replay/tasks.json",
     "sleep/README.md",
@@ -56,7 +52,7 @@
   "scripts": {
     "build": "node scripts/build.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run && npm run test:py",
+    "test": "npm run build && vitest run",
     "test:py": "cd sleep && python3 -m unittest discover -s tests -q",
     "prepack": "npm run build",
     "pack:check": "npm pack --dry-run"
