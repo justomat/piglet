@@ -3,8 +3,7 @@ import { appendFile, mkdir, rename, stat } from "node:fs/promises";
 import { closeSync, openSync } from "node:fs";
 import path from "node:path";
 import { capture } from "./capture.js";
-import { sleepHome } from "./records.js";
-import { runtimePath, sleepRoot } from "./paths.js";
+import { resolveSleepRoot, runtimePath, sleepDisabled, sleepHome } from "./settings.js";
 import { isPipelinePayload } from "./safety.js";
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
@@ -26,7 +25,7 @@ function launchSleep(sync: boolean) {
  return mkdir(path.dirname(log), { recursive: true }).then(() => {
   const fd = openSync(log, "a", 0o600);
   try {
-   const child = spawn(process.execPath, args, { cwd: sleepRoot, detached: !sync, windowsHide: true, env: { ...process.env, SLEEP_HOST_TRANSPORT: "claude" }, stdio: ["ignore", fd, fd] });
+   const child = spawn(process.execPath, args, { cwd: resolveSleepRoot(), detached: !sync, windowsHide: true, env: { ...process.env, SLEEP_HOST_TRANSPORT: "claude" }, stdio: ["ignore", fd, fd] });
    child.on("error", () => {});
    if (!sync) { child.unref(); return; }
    return new Promise<void>(resolve => { child.on("close", () => resolve()); child.on("error", () => resolve()); });
@@ -35,7 +34,7 @@ function launchSleep(sync: boolean) {
 }
 
 export async function claudeHook(mode: string, raw: string) {
- if (process.env.SLEEP_DISABLE === "1" || process.env.SLEEP_LLM_INVOKED === "1") return;
+ if (sleepDisabled()) return;
  if (mode === "consolidate") { await launchSleep(process.env.SLEEP_SYNC === "1"); return; }
  if (mode !== "capture" && mode !== "capture-tool") return;
  if (mode === "capture-tool" && (!raw.trim() || !await stat(sleepHome()).then(s => s.isDirectory()).catch(() => false))) return;

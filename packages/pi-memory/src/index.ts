@@ -11,14 +11,14 @@ import sleep from "../sleep/extension/index.ts";
 import { createSleepBridge } from "./bridge.js";
 import { registerNightly } from "./nightly.js";
 import { nodeSleep } from "./sleep/host.js";
-import { runtimePath, sleepRoot } from "./sleep/paths.js";
+import { memoryDisabled, resolveSleepRoot, runtimePath } from "./sleep/settings.js";
 import { registerMemorySearch } from "./search.js";
 import { registerT2Context } from "./t2.js";
 
 export default function piMemory(pi: ExtensionAPI) {
 	// A nested `pi -p` started by the dream pass must not load memory again.
-	if (process.env.SLEEP_LLM_INVOKED === "1") return;
-	sleep(pi, { ...nodeSleep, repo: sleepRoot, cliPath: runtimePath("sleepctl") });
+	if (memoryDisabled()) return;
+	sleep(pi, { ...nodeSleep, repo: resolveSleepRoot(), cliPath: runtimePath("sleepctl") });
 	registerT2Context(pi);
 	registerNightly(pi);
 	registerMemorySearch(pi);

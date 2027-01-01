@@ -7,10 +7,9 @@ import { addCandidate, demote, getCandidate, keep, listCandidates, promote, reco
 import { distill, runSleep } from "./consolidate.js";
 import { dreamStore } from "./dream-store.js";
 import { runPiModel } from "./model.js";
-import { sleepRoot } from "./paths.js";
 import { loadReplayTasks, planReplay, renderReplayPlan, replayDue, replayQualityLine, runReplay, summarizeReplayQuality, writeReplayReport } from "./replay.js";
 import { readReplayState, writeState } from "./state.js";
-import { withSleepSettings } from "./settings.js";
+import { resolveSleepRoot, withSleepSettings } from "./settings.js";
 import { doctor, formatDoctor } from "./hygiene.js";
 import { provisionalContext } from "./inject.js";
 import { mine } from "./mine.js";
@@ -96,11 +95,11 @@ export async function cli(argv: readonly string[], { env = process.env, cwd = pr
 		if (extra.length || (second && cmd !== "supersede")) return output("Unexpected positional arguments", 2);
 		const dryRun = flag("dry-run");
 		const model = str("model") || env.SLEEP_MODEL;
-		const dream = () => dreamStore(env, cwd, request => runPiModel({ ...request, cwd: sleepRoot }, env));
+		const dream = () => dreamStore(env, cwd, request => runPiModel({ ...request, cwd: resolveSleepRoot(env) }, env));
 		const sleepOptions = () => ({ env, model, dryRun, session: str("session"), force: flag("force"), budgetUsd: number("budget", 1), minRecords: number("min-records", 3), minIntervalHours: number("min-interval", 6), minUrgency: flag("no-doctor-gate") ? 0 : number("min-urgency", 2) });
 		const minePass = (minSessions: number) => dryRun ? mine({ env, minSessions, dryRun }) : mine({ env, minSessions, addCandidate: input => addCandidate(input, env, cwd) });
 		const replayPass = async (taskPath: string | undefined, limit: number, budget: number, live: boolean) => {
-			const tasks = await loadReplayTasks(taskPath || path.join(sleepRoot, "replay", "tasks.json"));
+			const tasks = await loadReplayTasks(taskPath || path.join(resolveSleepRoot(env), "replay", "tasks.json"));
 			const replayOptions = { limit, budget, model };
 			if (!live) return { plan: renderReplayPlan(planReplay(tasks, replayOptions)) };
 			const report = await runReplay(tasks, {

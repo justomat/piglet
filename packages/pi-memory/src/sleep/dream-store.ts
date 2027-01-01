@@ -4,8 +4,8 @@ import { archiveSnapshot, code, readBuffer } from "./buffer.js";
 import { addCandidate, listCandidates } from "./candidates.js";
 import type { SleepDependencies } from "./consolidate.js";
 import { doctor } from "./hygiene.js";
-import { sleepRoot } from "./paths.js";
 import { sleepHome, type Environment } from "./records.js";
+import { resolveSleepRoot } from "./settings.js";
 import { readState, writeState } from "./state.js";
 
 export function dreamStore(env: Environment, cwd: string, runModel: SleepDependencies["runModel"]): SleepDependencies {
@@ -15,7 +15,7 @@ export function dreamStore(env: Environment, cwd: string, runModel: SleepDepende
 	let lockIdentity: { dev: number; ino: number } | undefined;
 	return {
 		bufferDir: path.join(home, "buffer"),
-		systemPromptFile: path.join(sleepRoot, "prompts", "consolidate.md"),
+		systemPromptFile: path.join(resolveSleepRoot(env), "prompts", "consolidate.md"),
 		runModel,
 		readBufferFiles: session => readBuffer(env, session),
 		listCandidates: () => listCandidates(undefined, env, cwd),

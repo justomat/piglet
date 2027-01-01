@@ -7,6 +7,7 @@
 //
 // Nothing here throws into the agent loop and nothing is awaited by a Pi event handler.
 import { capture } from "./sleep/capture.js";
+import { sleepDisabled } from "./sleep/settings.js";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 export const OBSERVATIONS_RECORDED = "om.observations.recorded";
@@ -112,10 +113,8 @@ export function createSleepBridge(pi: ExtensionAPI, send: Sender = nodeSender): 
 	pi.on("turn_end", remember);
 	pi.on("agent_settled", remember);
 
-	const disabled = () => process.env.SLEEP_DISABLE === "1" || process.env.SLEEP_LLM_INVOKED === "1";
-
 	const onAppend = (customType: string, data: unknown) => {
-		if (disabled()) return;
+		if (sleepDisabled()) return;
 		const items = itemsFor(customType, data, bridgeMode());
 		if (items.length === 0) return;
 		const payload = { session, cwd, items };

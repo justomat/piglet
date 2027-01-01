@@ -7,6 +7,7 @@
 import { statSync } from "node:fs";
 import path from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { sleepDisabled } from "./sleep/settings.js";
 import { renderT2 } from "./sleep/t2.js";
 
 export interface T2Block {
@@ -58,7 +59,7 @@ export function registerT2Context(pi: ExtensionAPI, load: T2Loader = nodeT2Loade
 		stamp = t2Stamp(next.dir);
 	};
 
-	const disabled = () => process.env.SLEEP_DISABLE === "1" || process.env.PI_MEMORY_T2 === "off";
+	const disabled = () => sleepDisabled() || process.env.PI_MEMORY_T2 === "off";
 
 	pi.on("session_start", async () => {
 		if (!disabled()) await refresh();

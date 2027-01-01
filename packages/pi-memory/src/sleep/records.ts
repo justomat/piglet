@@ -4,9 +4,8 @@ import path from "node:path";
 
 export type Environment = Readonly<Record<string, string | undefined>>;
 
-export function sleepHome(env: Environment = process.env): string {
-	return env.SLEEP_HOME || path.join(homedir(), ".sleep");
-}
+import { sleepHome } from "./settings.js";
+export { sleepHome };
 
 async function names(dir: string): Promise<string[]> {
 	try {

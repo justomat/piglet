@@ -1,9 +1,10 @@
 import { spawn } from "node:child_process";
 import { constants } from "node:fs";
-import { access, readFile, stat } from "node:fs/promises";
+import { access, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import path from "node:path";
-import { sleepHome, type Environment } from "./records.js";
+import type { Environment } from "./records.js";
+import { withSleepEnvFile } from "./settings.js";
 
 export type PiModelOptions = {
 	systemPromptFile: string;
@@ -38,21 +39,6 @@ async function executable(env: Environment, transport: "pi" | "claude"): Promise
 	}
 }
 
-async function authEnvironment(env: Environment): Promise<Environment> {
-	const merged = { ...env };
-	const file = path.join(sleepHome(env), "env");
-	const text = await readFile(file, "utf8").catch((error: NodeJS.ErrnoException) => { if (error.code === "ENOENT") return ""; throw error; });
-	for (const [index, raw] of text.split(/\r?\n/).entries()) {
-		const line = raw.trim().replace(/^export\s+/, "");
-		if (!line || line.startsWith("#")) continue;
-		const match = /^([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/.exec(line);
-		if (!match) throw new Error(`Invalid environment setting on line ${index + 1} of ${file}`);
-		const value = match[2].trim().replace(/^(['"])(.*)\1$/, "$2");
-		if (merged[match[1]] === undefined) merged[match[1]] = value;
-	}
-	return merged;
-}
-
 function parseJson(text: string): unknown {
 	try { return JSON.parse(text); } catch { /* Some CLIs emit newline-delimited events. */ }
 	const values: unknown[] = [];
@@ -62,7 +48,7 @@ function parseJson(text: string): unknown {
 
 export async function runPiModel(options: PiModelOptions, env: Environment = process.env): Promise<ModelResult> {
 	let effective: Environment;
-	try { effective = await authEnvironment(env); }
+	try { effective = await withSleepEnvFile(env); }
 	catch (error) { return { exit: 2, stdout: "", stderr: error instanceof Error ? error.message : String(error) }; }
 	const transport = (effective.SLEEP_LLM_TRANSPORT || effective.SLEEP_HOST_TRANSPORT || (effective.CLAUDE_BIN ? "claude" : "pi")).trim().toLowerCase();
 	if (transport !== "pi" && transport !== "claude") return { exit: 2, stdout: "", stderr: `The Node Sleep runtime does not support the ${transport} transport. Set SLEEP_LLM_TRANSPORT=pi or claude.` };

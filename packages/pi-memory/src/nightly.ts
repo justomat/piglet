@@ -28,7 +28,7 @@ import os from "node:os";
 import path from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { resolvePi } from "./python.js";
-import { runtimePath, sleepRoot } from "./sleep/paths.js";
+import { resolveSleepRoot, runtimePath, sleepDisabled, sleepHome } from "./sleep/settings.js";
 
 export interface NightlyConfig {
 	enabled: boolean;
@@ -376,14 +376,14 @@ export const realHost = (): Host => ({
 export function buildSpec(config: NightlyConfig, env: NodeJS.ProcessEnv = process.env, platform = process.platform): JobSpec | null {
 	const runner = runtimePath("sleepctl");
 	if (!existsSync(runner)) return null;
-	const sleepHome = env.SLEEP_HOME || path.join(os.homedir(), ".sleep");
-	const jobEnv: Record<string, string> = { SLEEP_HOME: sleepHome, PATH: env.PATH || env.Path || "", SLEEP_REPO: env.SLEEP_REPO || sleepRoot };
+	const home = sleepHome(env);
+	const jobEnv: Record<string, string> = { SLEEP_HOME: home, PATH: env.PATH || env.Path || "", SLEEP_REPO: resolveSleepRoot(env) };
 	const pi = resolvePi(env, platform);
 	if (pi) jobEnv.PI_BIN = pi;
 	return {
 		node: process.execPath,
 		runner,
-		configPath: path.join(sleepHome, "pi-memory-nightly.config.json"),
+		configPath: path.join(home, "pi-memory-nightly.config.json"),
 		config,
 		env: jobEnv,
 	};
@@ -396,13 +396,12 @@ export function registerNightly(pi: ExtensionAPI, host: Host = realHost(), clock
 	let config: NightlyConfig = NIGHTLY_DEFAULTS;
 	let lastSync: SyncResult | null = null;
 	let lastKey = "";
-	const disabled = () => process.env.SLEEP_DISABLE === "1" || process.env.SLEEP_LLM_INVOKED === "1";
 
 	const arm = (spec: JobSpec) => {
 		if (timer) clearTimeout(timer);
 		timer = undefined;
 		const fallback = !lastSync || lastSync.action === "failed";
-		if (!fallback || !config.enabled || disabled()) return;
+		if (!fallback || !config.enabled || sleepDisabled()) return;
 		const now = clock();
 		// At most an hour per wait, so a sleeping machine or a clock change cannot strand it.
 		const delay = Math.min(nextSlot(now, config.at).getTime() - now.getTime() + 1000, 60 * 60 * 1000);
@@ -414,7 +413,7 @@ export function registerNightly(pi: ExtensionAPI, host: Host = realHost(), clock
 	};
 
 	pi.on("session_start", async (_event, ctx) => {
-		if (disabled()) return;
+		if (sleepDisabled()) return;
 		config = loadNightlyConfig(ctx?.cwd || process.cwd());
 		const spec = buildSpec(config);
 		if (!spec) return;

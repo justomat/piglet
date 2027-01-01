@@ -1,7 +1,7 @@
 import { closeSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
+import { sleepHome } from "./settings.js";
 
 const LOCK = "pi-memory-nightly.lock";
 const STATE = "pi-memory-nightly.json";
@@ -113,8 +113,7 @@ export async function runNightlyScheduler(argv: readonly string[], options: Nigh
 	for (const [key, value] of Object.entries(object(config?.env) ?? {})) {
 		if (typeof value === "string" && value) env[key] = value;
 	}
-	const homeDirectory = process.platform === "win32" ? env.USERPROFILE : env.HOME;
-	const home = env.SLEEP_HOME || path.join(homeDirectory || homedir(), ".sleep");
+	const home = sleepHome(env);
 
 	let logFd: number | undefined;
 	if (values.log) {
