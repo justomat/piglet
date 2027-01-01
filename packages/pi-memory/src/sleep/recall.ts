@@ -5,11 +5,12 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { searchStore } from "./search.js";
 import type { Environment } from "./records.js";
+import { overlapCount, unicodeWords } from "./tokens.js";
 
 const run = promisify(execFile);
 const risk = /-----BEGIN .*PRIVATE KEY|\b(?:bearer|authorization|password|passwd|cookie|api[_-]?key|access[_-]?token|secret|otp|pin)\s*[:= ]\s*\S+|(?:gh[pousr]_|glpat-|sk-|AKIA)[\w-]{14,}|https?:\/\/[^/\s]+:[^/\s]+@|\b[A-Za-z0-9_+-]{48,}\b|\b\d{9,}\b/i;
 const stop = new Set("about after and before can for from have how into memory not that the this was what when will with you your".split(" "));
-const terms = (text: string) => new Set((text.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []).filter(word => !stop.has(word)));
+const terms = (text: string) => new Set(unicodeWords(text, { minLength: 3, stop }));
 const norm = (text: string) => text.trim().replace(/^[-*]\s+/, "").replace(/\s*\[S\d+\]/g, "").replace(/\s+/g, " ").toLowerCase();
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -53,8 +54,7 @@ export async function recall(query: unknown, { env = process.env, pi = path.join
 	function add(tier: Hit["tier"], source: string, text: string, weight: number) {
 		text = text.trim().replace(/^<!-- [^\n]+ -->\r?\n/, "").trim();
 		if (!text || risk.test(text) || text.includes("[private line omitted]")) return;
-		const tokens = terms(text);
-		const count = words.filter(word => tokens.has(word)).length;
+		const count = overlapCount(words, terms(text));
 		if (count) ranked.push({ score: count / words.length * weight, hit: { tier, source, text: Array.from(text).slice(0, 550).join("") } });
 	}
 	for (const hit of sleep) add(hit.tier === "t2" ? "durable" : "provisional", `sleep:${hit.ref}`, hit.text, hit.tier === "t2" ? 1.2 : 0.95);

@@ -1,8 +1,8 @@
-import { mkdir, readFile, readdir, realpath } from "node:fs/promises";
+import { mkdir, readFile, realpath } from "node:fs/promises";
 import path from "node:path";
-import { atomicWrite, parseBuffer, type BufferRecord } from "./buffer.js";
 import { sleepHome, type Environment } from "./records.js";
 import { isPipelinePayload, relayReason } from "./safety.js";
+import { atomicWrite, bufferHistoryFiles, compareCodePoints, localTimestamp, parseBuffer, type BufferRecord } from "./store/index.js";
 
 const minSessionsDefault = 2;
 const minCharsDefault = 12;
@@ -59,32 +59,16 @@ export type MineReport = {
 	proposal_file: string;
 };
 
-function compareText(a: string, b: string): number {
-	for (let i = 0; i < a.length && i < b.length;) {
-		const left = a.codePointAt(i)!;
-		const right = b.codePointAt(i)!;
-		if (left !== right) return left - right;
-		i += left > 0xffff ? 2 : 1;
-	}
-	return a.length - b.length;
-}
-
 export async function readMineCorpus(env: Environment = process.env): Promise<BufferRecord[]> {
-	const home = sleepHome(env);
 	const rows: BufferRecord[] = [];
 	const decoder = new TextDecoder("utf8", { fatal: true, ignoreBOM: true });
 	// Keep _file as the fallback session for old records with no explicit session.
-	for (const dir of [path.join(home, "buffer"), path.join(home, "archive", "buffer")]) {
-		const names = await readdir(dir).catch(() => []);
-		for (const name of names.sort(compareText)) {
-			if (!name.endsWith(".jsonl")) continue;
-			const file = path.join(dir, name);
-			const bytes = await readFile(file).catch(() => undefined);
-			if (!bytes) continue;
-			for (const line of decoder.decode(bytes).split(/\r\n?|\n/)) {
-				const row = parseBuffer(trim(line));
-				if (row) rows.push({ ...row, _file: file });
-			}
+	for (const file of await bufferHistoryFiles(env)) {
+		const bytes = await readFile(file).catch(() => undefined);
+		if (!bytes) continue;
+		for (const line of decoder.decode(bytes).split(/\r\n?|\n/)) {
+			const row = parseBuffer(trim(line));
+			if (row) rows.push({ ...row, _file: file });
 		}
 	}
 	return rows;
@@ -165,7 +149,7 @@ export async function mineInstructions(records: Iterable<BufferRecord>, {
 		if (sessions.size < minSessions) continue;
 		rows.push({ ...row, sessions: [...sessions], cwd: dominantCwd(cwds) });
 	}
-	return rows.sort((a, b) => b.count - a.count || compareText(a.key, b.key));
+	return rows.sort((a, b) => b.count - a.count || compareCodePoints(a.key, b.key));
 }
 
 function taskId(text: string): string {
@@ -182,13 +166,6 @@ export function taskProposals(rows: readonly MinedInstruction[]) {
 		said_in: row.sessions.length,
 		source: "mine" as const,
 	}));
-}
-
-function localTimestamp(date: Date) {
-	const offset = -date.getTimezoneOffset();
-	const minutes = Math.abs(offset);
-	const zone = `${offset < 0 ? "-" : "+"}${String(Math.floor(minutes / 60)).padStart(2, "0")}${String(minutes % 60).padStart(2, "0")}`;
-	return new Date(date.getTime() + offset * 60000).toISOString().slice(0, 19) + zone;
 }
 
 async function writeTaskProposals(tasks: ReturnType<typeof taskProposals>, env: Environment): Promise<string> {

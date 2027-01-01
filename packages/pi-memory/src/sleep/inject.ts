@@ -1,8 +1,8 @@
-import path from "node:path";
-import { descending, markdownRecords, projectContains, sleepHome, type Environment } from "./records.js";
+import { descending, projectContains, type Environment } from "./records.js";
 import { isPipelinePayload, maskTargets } from "./safety.js";
+import { listCandidates } from "./store/index.js";
+import { asciiTokens, overlapCount } from "./tokens.js";
 
-const words = (text: string) => new Set(text.toLowerCase().match(/[a-z0-9_]+/g) ?? []);
 const hoursSince = (text: string, now: number) => (now - Date.parse(text)) / 3600000;
 
 function preview(body: string, id: string): string {
@@ -21,18 +21,17 @@ function preview(body: string, id: string): string {
 }
 
 export async function provisionalContext(options: { project?: string; query?: string; limit?: number; full?: boolean; topic?: string } = {}, env: Environment = process.env, now = Date.now()) {
-	const query = [...words(options.query ?? "")];
+	const query = [...asciiTokens(options.query ?? "")];
 	const topic = options.topic?.trim().toLowerCase();
 	const candidates = [];
-	for (const { ref, meta, body } of await markdownRecords(path.join(sleepHome(env), "candidates"))) {
-		if (meta.get("status") !== "provisional" || isPipelinePayload(body)) continue;
+	for (const { ref, meta, body } of await listCandidates("provisional", env)) {
+		if (isPipelinePayload(body)) continue;
 		if (options.project && !await projectContains(options.project, meta.get("cwd") ?? "", process.cwd())) continue;
 		if (topic && !meta.get("tags")?.split("|").some(raw => {
 			const tag = raw.trim().toLowerCase();
 			return tag && (tag.includes(topic) || topic.includes(tag));
 		})) continue;
-		const tokens = words(body);
-		candidates.push({ ref, meta, body, overlap: query.filter(word => tokens.has(word)).length });
+		candidates.push({ ref, meta, body, overlap: overlapCount(query, asciiTokens(body)) });
 	}
 	candidates.sort((a, b) => b.overlap - a.overlap || descending(a.meta.get("ts") ?? "", b.meta.get("ts") ?? ""));
 	const lines = [], ids = [];

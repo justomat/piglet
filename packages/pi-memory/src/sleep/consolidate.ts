@@ -1,9 +1,8 @@
 import { realpath } from "node:fs/promises";
 import path from "node:path";
-import type { BufferRecord, BufferSnapshot } from "./buffer.js";
-import type { CandidateInput, CandidateRecord, CandidateResult } from "./candidates.js";
 import type { Environment } from "./records.js";
 import { isPipelinePayload, redact } from "./safety.js";
+import { localTimestamp, type BufferRecord, type BufferSnapshot, type CandidateInput, type CandidateRecord, type CandidateResult } from "./store/index.js";
 
 export const BUFFER_WINDOW = 120;
 export const PROPOSAL_SEP = "===PROPOSAL===";
@@ -376,13 +375,6 @@ export type SleepResult =
 		pruned: ArchiveResult | { skipped: true; reason: "no records consumed" };
 	});
 
-function stateTimestamp(date: Date): string {
-	const offset = -date.getTimezoneOffset();
-	const pad = (n: number) => String(n).padStart(2, "0");
-	const hours = pad(Math.floor(Math.abs(offset) / 60)), minutes = pad(Math.abs(offset) % 60);
-	return new Date(date.getTime() + offset * 60_000).toISOString().slice(0, 19) + (offset < 0 ? "-" : "+") + hours + minutes;
-}
-
 export async function runSleep(deps: SleepDependencies, options: SleepOptions = {}): Promise<SleepResult> {
 	const { minRecords = 3, minIntervalHours = 6, minUrgency = URGENCY_DEFAULT } = options;
 	const now = () => deps.now?.() ?? new Date();
@@ -399,7 +391,7 @@ export async function runSleep(deps: SleepDependencies, options: SleepOptions = 
 		if (!options.dryRun) {
 			const latest = await deps.readState();
 			await deps.writeState({
-				last_sleep_attempt: stateTimestamp(now()), last_sleep_skip: skipped,
+				last_sleep_attempt: localTimestamp(now()), last_sleep_skip: skipped,
 				sleep_skip_count: Number(latest.sleep_skip_count ?? 0) + 1,
 			});
 		}
@@ -412,7 +404,7 @@ export async function runSleep(deps: SleepDependencies, options: SleepOptions = 
 		if (!("consumed" in result)) throw new Error("Sleep cannot return a dry-run preview");
 		const latest = await deps.readState();
 		await deps.writeState({
-			last_sleep: stateTimestamp(now()), sleep_count: Number(latest.sleep_count ?? 0) + 1,
+			last_sleep: localTimestamp(now()), sleep_count: Number(latest.sleep_count ?? 0) + 1,
 			last_sleep_result: {
 				proposals: result.proposals, accepted: result.accepted,
 				refused: "refused" in result ? result.refused : null,

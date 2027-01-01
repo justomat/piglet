@@ -2,7 +2,7 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
-import { archiveSnapshot, readBuffer } from "../src/sleep/buffer.js";
+import { archiveSnapshot, readBuffer } from "../src/sleep/store/index.js";
 import { capture } from "../src/sleep/capture.js";
 
 it("archives only the processed rows and keeps unread bytes and later captures", async () => {

@@ -1,6 +1,9 @@
-import { readFile, readdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import path from "node:path";
-import { memoryDir, parseRecord, sleepHome, type Environment } from "./records.js";
+import { BUFFER_WINDOW } from "./consolidate.js";
+import type { Environment } from "./records.js";
+import { listArchivedCandidates, listCandidates, listQuarantine, memoryDir, memoryFileNames, readBuffer, type CandidateRecord, type RecordMeta } from "./store/index.js";
+import { asciiTokens, jaccard } from "./tokens.js";
 
 export type DoctorOptions = {
 	env?: Environment;
@@ -26,9 +29,6 @@ export type DoctorFinding =
 	| { issue: "broken-supersede-link"; id: string; field: "supersedes" | "superseded_by"; missing: string }
 	| { issue: "quarantine-awaiting-review"; count: number; newest: string[] };
 
-type Meta = ReturnType<typeof parseRecord>["meta"];
-type CandidateFile = ReturnType<typeof parseRecord> & { ref: string; id: string };
-const BUFFER_WINDOW = 120; // sleepkit.consolidate.BUFFER_WINDOW, until consolidation has a Node port.
 const MIN_SERVED_IGNORED = 2;
 const NEVER_SERVED_NOTICE_WEEKS = 2;
 const DAY_MS = 86_400_000;
@@ -39,15 +39,6 @@ const lifetimes = new Map<string, readonly [number, number]>([
 const correction = /\b(?:no longer|not any ?more|instead of|rather than|replaced|deprecated|obsolete|stopped? (?:using|working)|used to|previously|but now|do(?:es)? not|don't|doesn't|isn't|aren't|wasn't|weren't)\b/i;
 const utf8 = new TextDecoder("utf8", { fatal: true, ignoreBOM: true });
 
-async function sortedNames(dir: string): Promise<string[]> {
-	try {
-		return (await readdir(dir)).sort();
-	} catch (error) {
-		if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "ENOTDIR")) return [];
-		throw error;
-	}
-}
-
 async function readMarkdown(file: string): Promise<string | undefined> {
 	try {
 		return utf8.decode(await readFile(file)).replace(/\r\n?/g, "\n");
@@ -57,34 +48,13 @@ async function readMarkdown(file: string): Promise<string | undefined> {
 	}
 }
 
-async function candidateFiles(dir: string): Promise<CandidateFile[]> {
-	const records: CandidateFile[] = [];
-	for (const name of await sortedNames(dir)) {
-		if (!name.endsWith(".md")) continue;
-		const text = await readMarkdown(path.join(dir, name));
-		if (text === undefined) continue;
-		const record = parseRecord(text);
-		const id = record.meta.get("id");
-		if (id) records.push({ ...record, id, ref: name.slice(0, -3) });
-	}
-	return records;
-}
-
-const tokens = (text: string) => new Set(text.toLowerCase().match(/[a-z0-9_]+/g) ?? []);
-
-function similarity(a: ReadonlySet<string>, b: ReadonlySet<string>): number {
-	let shared = 0;
-	for (const term of a) if (b.has(term)) shared++;
-	return shared ? shared / (a.size + b.size - shared) : 0;
-}
-
 function roundSimilarity(score: number): number {
 	// Python rounds exact ties to even. The binary fractions halfway between hundredths are odd eighths.
 	if (Number.isInteger(score * 8) && score * 100 % 1 === 0.5) return Math.round(score * 50) / 50;
 	return Number(score.toFixed(2));
 }
 
-function olderNewer(a: CandidateFile, b: CandidateFile): Pair {
+function olderNewer(a: CandidateRecord, b: CandidateRecord): Pair {
 	const aEvent = a.meta.get("event_at");
 	const bEvent = b.meta.get("event_at");
 	// Compare world time only when both records carry it; never mix clocks.
@@ -92,7 +62,7 @@ function olderNewer(a: CandidateFile, b: CandidateFile): Pair {
 	return left < right || (left === right && a.id <= b.id) ? [a.id, b.id] : [b.id, a.id];
 }
 
-function count(meta: Meta, key: string): number {
+function count(meta: RecordMeta, key: string): number {
 	const value = meta.get(key)?.trim() ?? "";
 	return /^[+-]?\d+$/.test(value) && Number.isFinite(Number(value)) ? Number(value) : 0;
 }
@@ -109,7 +79,7 @@ function ageDays(now: Date, stamp: string): number {
 	return (now.getTime() - time) / DAY_MS;
 }
 
-function queueFindings(pool: CandidateFile[], now: Date): DoctorFinding[] {
+function queueFindings(pool: CandidateRecord[], now: Date): DoctorFinding[] {
 	const activity: DoctorFinding[] = [];
 	const unused: DoctorFinding[] = [];
 	const neverServed: DoctorFinding[] = [];
@@ -144,31 +114,11 @@ function queueFindings(pool: CandidateFile[], now: Date): DoctorFinding[] {
 	return [...activity, ...unused, ...neverServed];
 }
 
-async function bufferFindings(dir: string): Promise<BufferFinding[]> {
+async function bufferFindings(env: Environment, cwd: string): Promise<BufferFinding[]> {
 	const findings: BufferFinding[] = [];
-	for (const name of await sortedNames(dir)) {
-		if (!name.endsWith(".jsonl")) continue;
-		let bytes: Buffer;
-		try {
-			bytes = await readFile(path.join(dir, name));
-		} catch (error) {
-			if (error instanceof Error && "code" in error && (error.code === "ENOENT" || error.code === "EISDIR")) continue;
-			throw error;
-		}
-		let rows = 0;
-		for (let start = 0; start < bytes.length;) {
-			const newline = bytes.indexOf(10, start);
-			const end = newline < 0 ? bytes.length : newline;
-			try {
-				const row: unknown = JSON.parse(utf8.decode(bytes.subarray(start, end)));
-				if (row !== null && typeof row === "object" && !Array.isArray(row)) rows++;
-			} catch {
-				// T0 counts only valid object rows; malformed lines are not findings.
-			}
-			start = end + 1;
-		}
-		if (rows > BUFFER_WINDOW) findings.push({ issue: "buffer-exceeds-consolidation-window", session: name.slice(0, -6),
-			buffer_records: rows, window: BUFFER_WINDOW, outside_window: rows - BUFFER_WINDOW });
+	for (const [name, rows] of Object.entries(await readBuffer(env, "", cwd))) {
+		if (rows.length > BUFFER_WINDOW) findings.push({ issue: "buffer-exceeds-consolidation-window", session: name.slice(0, -6),
+			buffer_records: rows.length, window: BUFFER_WINDOW, outside_window: rows.length - BUFFER_WINDOW });
 	}
 	return findings.sort((a, b) => a.session < b.session ? -1 : a.session > b.session ? 1 : 0);
 }
@@ -176,9 +126,8 @@ async function bufferFindings(dir: string): Promise<BufferFinding[]> {
 // Targets are read relative to cwd but reported using the caller's spelling.
 export async function doctor({ env = process.env, cwd = process.cwd(), memoryDir: override,
 	targets = [], needle, now = new Date() }: DoctorOptions = {}): Promise<DoctorFinding[]> {
-	const home = path.resolve(cwd, sleepHome(env));
 	const memory = override || await memoryDir(env, cwd);
-	const memoryFiles = (await sortedNames(path.resolve(cwd, memory))).filter(name => name.endsWith(".md"));
+	const memoryFiles = await memoryFileNames(path.resolve(cwd, memory));
 	const findings: DoctorFinding[] = [];
 	const bodies = new Map<string, string>();
 	for (const file of [...targets, ...memoryFiles.map(name => path.join(memory, name))]) {
@@ -204,39 +153,39 @@ export async function doctor({ env = process.env, cwd = process.cwd(), memoryDir
 		}
 	}
 
-	const active = (await candidateFiles(path.join(home, "candidates"))).filter(row => row.id === row.ref && row.body);
+	const active = await listCandidates(undefined, env, cwd);
 	const pool = active.filter(row => row.meta.get("status") === "provisional");
-	const claims = pool.map(row => ({ row, terms: tokens(row.body), corrected: correction.test(row.body) }));
+	const claims = pool.map(row => ({ row, terms: asciiTokens(row.body), corrected: correction.test(row.body) }));
 	for (const [i, a] of claims.entries()) {
 		for (let j = i + 1; j < claims.length; j++) {
 			const b = claims[j];
-			const score = similarity(a.terms, b.terms);
+			const score = jaccard(a.terms, b.terms);
 			const pair: Pair = [a.row.id, b.row.id];
 			if (score >= 0.75) {
 				findings.push({ issue: "near-duplicate-candidates", pair, similarity: roundSimilarity(score) });
 			} else if (score >= 0.5 && a.corrected !== b.corrected) {
 				const [older, newer] = olderNewer(a.row, b.row);
 				findings.push({ issue: "contradicting-candidates", pair, similarity: roundSimilarity(score),
-					older, newer, suggest: `sleep.py supersede ${older} ${newer}` });
+					older, newer, suggest: `sleepctl supersede ${older} ${newer}` });
 			}
 		}
 	}
-	findings.push(...queueFindings(pool, now), ...await bufferFindings(path.join(home, "buffer")));
+	findings.push(...queueFindings(pool, now), ...await bufferFindings(env, cwd));
 
 	const details = [...bodies].flatMap(([file, text]) => {
 		if (path.basename(file) === "MEMORY.md" || !text.trim()) return [];
 		const plain = text.replace(/^#{1,6}\s+.*$/gm, " ").replace(/^---[\s\S]*?^---\s*$/gm, " ");
-		return [{ file, terms: tokens(Array.from(plain).slice(0, 1200).join("")) }];
+		return [{ file, terms: asciiTokens(Array.from(plain).slice(0, 1200).join("")) }];
 	});
 	for (const { id, body } of pool) {
-		const terms = tokens(Array.from(body).slice(0, 600).join(""));
+		const terms = asciiTokens(Array.from(body).slice(0, 600).join(""));
 		for (const detail of details) {
-			const score = similarity(terms, detail.terms);
+			const score = jaccard(terms, detail.terms);
 			if (score >= 0.7) findings.push({ issue: "candidate-duplicates-memory", id, file: detail.file, similarity: roundSimilarity(score) });
 		}
 	}
 
-	const archived = await candidateFiles(path.join(home, "archive", "candidates"));
+	const archived = await listArchivedCandidates(env, cwd);
 	const addressable = new Set([...active, ...archived.filter(row => row.id === row.ref && row.body)].map(row => row.id));
 	for (const { id, meta } of [...active, ...archived]) {
 		for (const field of ["supersedes", "superseded_by"] as const) {
@@ -244,8 +193,8 @@ export async function doctor({ env = process.env, cwd = process.cwd(), memoryDir
 			if (missing && !addressable.has(missing)) findings.push({ issue: "broken-supersede-link", id, field, missing });
 		}
 	}
-	const parked = (await sortedNames(path.join(home, ".quarantine"))).filter(name => name.endsWith(".json"));
-	if (parked.length) findings.push({ issue: "quarantine-awaiting-review", count: parked.length, newest: parked.slice(-3).map(name => name.slice(0, -5)) });
+	const parked = await listQuarantine(env, cwd);
+	if (parked.length) findings.push({ issue: "quarantine-awaiting-review", count: parked.length, newest: parked.slice(-3) });
 	return findings;
 }
 

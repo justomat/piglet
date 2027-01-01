@@ -1,8 +1,10 @@
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { sleepRoot } from "./paths.js";
-import { descending, sleepHome } from "./records.js";
+import { descending, sleepHome, type Environment } from "./records.js";
 import { isPipelinePayload, maskTargets, quarantineReason } from "./safety.js";
+import { readState } from "./store/index.js";
+import { asciiTokens, overlapCount } from "./tokens.js";
 
 export const DEFAULT_REPLAY_TASKS = path.join(sleepRoot, "replay", "tasks.json");
 const systemPromptFile = path.join(sleepRoot, "prompts", "replay-task.md");
@@ -148,11 +150,9 @@ export function renderReplayPlan(plan: ReplayPlan): string {
 	return lines.join("\n") + "\n";
 }
 
-const tokens = (text: string) => new Set(text.toLowerCase().match(/[a-z0-9_]+/g) ?? []);
-
 function contextBlock(query: string, candidates: readonly ReplayCandidate[]): string {
-	const terms = tokens(query);
-	const ranked = candidates.map(candidate => ({ candidate, score: [...tokens(candidate.body)].filter(word => terms.has(word)).length }));
+	const terms = asciiTokens(query);
+	const ranked = candidates.map(candidate => ({ candidate, score: overlapCount([...asciiTokens(candidate.body)], terms) }));
 	ranked.sort((a, b) => b.score - a.score || descending(a.candidate.ts ?? "", b.candidate.ts ?? "") || descending(a.candidate.id, b.candidate.id));
 	const head = '<provisional-memory unverified="true">\n';
 	const tail = '</provisional-memory>\n';
@@ -403,6 +403,15 @@ export type ReplayQuality = {
 export type ReplayState = { last_replay?: string | null; replay_quality?: ReplayQuality | null };
 
 const hoursSince = (ts: string, now: Date) => (now.getTime() - Date.parse(ts)) / 3_600_000;
+
+function isQuality(value: unknown): value is ReplayQuality {
+	return isObject(value) && typeof value.ran === "string" && typeof value.samples === "number" && typeof value.answered === "number" && typeof value.treatment_delivered === "boolean" && typeof value.helpful === "number" && typeof value.harmed === "number" && typeof value.tie === "number" && isObject(value.tally);
+}
+
+export async function readReplayState(env: Environment): Promise<ReplayState> {
+	const state = await readState(env);
+	return { last_replay: typeof state.last_replay === "string" ? state.last_replay : null, replay_quality: isQuality(state.replay_quality) ? state.replay_quality : null };
+}
 
 export function replayDue(state: ReplayState, intervalHours = 168, now = new Date()): { due: boolean; reason: string } {
 	if (intervalHours <= 0) return { due: true, reason: "interval is 0, every pass is due" };

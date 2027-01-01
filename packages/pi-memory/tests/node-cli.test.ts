@@ -3,8 +3,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { cli } from "../src/sleep/cli.js";
-import { readReplayState, writeState } from "../src/sleep/state.js";
-import { listCandidates } from "../src/sleep/candidates.js";
+import { readReplayState } from "../src/sleep/replay.js";
+import { listCandidates, writeState } from "../src/sleep/store/index.js";
 
 const dirs: string[] = [];
 afterEach(async () => { await Promise.all(dirs.splice(0).map(dir => rm(dir, { recursive: true, force: true }))); });
