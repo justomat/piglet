@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { findMissingVersionBumps } from "./release-workflow.mjs";
-import { projectSharedSourceChanges } from "./shared-release-inputs.mjs";
+import { collectBuildInputs, projectSharedSourceChanges as project } from "./shared-release-inputs.mjs";
+
+const builds = collectBuildInputs();
+const projectSharedSourceChanges = (files) => project(files, builds);
 
 const context = { dir: "packages/pi-context", name: "@geraldi/pi-context", version: "0.1.0" };
 const doctor = { dir: "packages/pi-doctor", name: "@geraldi/pi-doctor", version: "0.2.0" };
@@ -37,6 +40,11 @@ test("unrelated files do not project to any workspace", () => {
 test("test-only and node_modules paths do not affect consumers", () => {
 	assert.deepEqual(projectSharedSourceChanges(["lib/clipboard.test.ts", "lib/tests/clipboard.ts", "lib/node_modules/clipboard.ts"]), []);
 	assert.deepEqual(bumpsFor(["lib/report-view.test.ts"]), []);
+});
+
+test("new inputs and repeated entrypoints need no consumer list", () => {
+	const record = { manifest: "packages/new/package.json", inputs: ["lib/new.ts"] };
+	assert.deepEqual(project(["lib/new.ts"], [record, record]), [record.manifest]);
 });
 
 test("the shared build tool projects to pi-memory", () => {

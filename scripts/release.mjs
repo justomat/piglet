@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { findMissingVersionBumps, runRelease } from "./release-workflow.mjs";
-import { projectSharedSourceChanges } from "./shared-release-inputs.mjs";
+import { collectBuildInputs, projectSharedSourceChanges } from "./shared-release-inputs.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const registry = "https://registry.npmjs.org";
@@ -36,7 +36,7 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 const [mode, base] = process.argv.slice(2);
 if (mode === "--verify") {
 	const changed = git("diff", "--no-renames", "--name-only", "-z", base, "HEAD").split("\0").filter(Boolean);
-	const affected = [...changed, ...projectSharedSourceChanges(changed)];
+	const affected = [...changed, ...projectSharedSourceChanges(changed, collectBuildInputs())];
 	const problems = findMissingVersionBumps(inventory, affected, ({ dir }) => {
 		try {
 			return JSON.parse(git("show", `${base}:${path.posix.join(dir, "package.json")}`)).version;
