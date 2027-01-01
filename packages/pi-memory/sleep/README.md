@@ -7,14 +7,11 @@
 Capture while agents work. Consolidate when they stop. Promote only what you approve.
 
 
-[![Tests](https://img.shields.io/badge/tests-276%20passing-c4f042?labelColor=111827&style=flat-square)](#install)
-[![Python](https://img.shields.io/badge/python-3.10%2B-369eff?labelColor=111827&style=flat-square)](https://www.python.org/)
 [![Runtime dependencies](https://img.shields.io/badge/runtime%20dependencies-0-ffcb47?labelColor=111827&style=flat-square)](#install)
-[![Agents](https://img.shields.io/badge/agent%20targets-9-a78bfa?labelColor=111827&style=flat-square)](#supported-agents)
 
 </div>
 
-Sleep adds a reviewable memory cycle to nine selectable coding-agent targets. It records useful observations during a session, turns them into provisional memory after the session, and keeps permanent memory behind an explicit human approval step.
+Sleep adds a reviewable memory cycle to Pi and Claude Code. It records useful observations during a session, turns them into provisional memory after the session, and keeps permanent memory behind an explicit human approval step.
 
 <p align="center">
   <img src=".github/assets/sleep-replay.png" alt="Terminal showing the sleep cycle: agents capture observations, sleep consolidates them into provisional memory, and only your promote makes them permanent" width="920" />
@@ -104,219 +101,80 @@ Sleep adds a reviewable memory cycle to nine selectable coding-agent targets. It
   normalized and capped in `store`, and `inject --topic` selects on them. A tag is a
   hint a model proposed, so a wrong tag costs a missing filter hit, never a wrong fact.
 - **Served-record accounting.** Every injection stamps the records it actually printed (`injected`, `injected_at` on the record itself), so `doctor` can name a provisional that **no session has ever asked for** in 8+ weeks (`unused-candidate-never-served`). That is a different fact from "nobody re-learned it", and only the record can tell the two apart; report only, nothing is dropped.
-- **Indexed by default.** A long observation is injected as its opening claim plus a pointer (`[+714 chars: sleep.py show <id>]`) instead of its whole narrative; `inject --full` prints the complete bodies. The block states its warning once in the frame and each line carries only its own `source`/`trust`; measured on a live pool: 5581 -> 3377 characters with the index, then 3359 -> **2896** once the per-line frame stopped repeating (~28% of the block had been identical prose).
+- **Indexed by default.** A long observation is injected as its opening claim plus a pointer (`[+714 chars: /sleep show <id>]`) instead of its whole narrative; `inject --full` prints the complete bodies. The block states its warning once in the frame and each line carries only its own `source`/`trust`; measured on a live pool: 5581 -> 3377 characters with the index, then 3359 -> **2896** once the per-line frame stopped repeating (~28% of the block had been identical prose).
 - **A queue that is not moving.** Three report lines answer three different questions about a provisional record that has gone quiet: `stale-candidate-unrediscovered` (nobody re-learned it), `unused-candidate-never-served` (nobody ever saw it), and `served-ignored` (sessions carried it and nothing happened - two or more injections with no rediscovery, past half its kind's window). The third one is the stuck-queue shape, and the answer to it is a decision rather than a wait: promote it, refuse it, or say `sleep keep <id>` and name the window you are parking it for. A kept record keeps its status and its body; only the queue lines stand down, and they come back when the window ends. A fourth line, `never-served-candidate`, answers the same question at the other end of the wait: a provisional record that has been in the store for two weeks and has never reached a session at all. Nothing was decided about it and nothing was learned from it, so it is named while the session it came from is still fresh. All four remain report-only.
 - **Stale-value scan.** `doctor --stale <value>` finds which approved records still hold a value you know has changed (for example a deployment URL). Unreviewed provisional candidates are also flagged: a fact the agent proposed once and never rediscovered for 4+ weeks keeps getting injected into every session's context, so `doctor` surfaces it as `stale-candidate-unrediscovered` (a report line it never acts on, nothing is dropped).
 - **Safety gates.** Secrets are redacted, hostile text is quarantined, and machine-generated prompts cannot claim user provenance.
 
 ## Install
 
-Requirements:
-
-- Python 3.10 or newer
-- Claude Code CLI for model-backed consolidation and replay
-- One or more supported coding agents from the table below
+This copy of Sleep ships inside [`@geraldi/pi-memory`](../README.md). Its runtime is the
+Node command-line tool `sleepctl` (`dist/sleepctl.mjs` in the package). It does not need
+Python.
 
 ```bash
-./install.sh --dry-run     # show every change without writing
-./install.sh               # install skill + hooks; asks whether to add the
-                           # nightly pass and the Pi/OmO extension (no flags needed)
-./install.sh --extension   # also install the Pi/OmO extension (no prompt)
-./install.sh --nightly     # also schedule the nightly pass (no prompt)
-./install.sh --launchd     # alias for --nightly (macOS convention)
+pi install npm:@geraldi/pi-memory
 ```
 
-On Windows the entry point `./install.sh` becomes `python tools\install.py` (or
-`py tools\install.py`); the flags are identical:
-
-```bat
-py tools\install.py --dry-run
-py tools\install.py --extension --nightly
-```
-
-**Which agents get the capture hooks is your choice.** A plain `install.py` on a
-real terminal asks which coding agents to wire (multi-select, default Claude Code).
-Scripts and CI can pick explicitly without a prompt:
+The Pi extension captures user messages and tool activity into T0, injects matching T1
+provisional memory into the agent context, and wakes the sleep gate after the agent
+settles. It also sets `SLEEPCTL` to the path of `dist/sleepctl.mjs`. This README writes
+`sleepctl` for that command:
 
 ```bash
-python3 tools/install.py --agents claude                 # Claude Code only (default)
-python3 tools/install.py --agents claude,gemini,cursor # several verified hook formats
-python3 tools/install.py --agents pi,oh-my-pi          # extension targets stay independent
-SLEEP_PROJECT=/path/to/project python3 tools/install.py --agents opencode
+alias sleepctl='node "$SLEEPCTL"'                   # inside a Pi session
+alias sleepctl='node <package>/dist/sleepctl.mjs'   # from any other shell
 ```
 
-Accepted keys are `claude`, `gemini`, `pi`, `oh-my-pi`, `cursor`, `opencode`,
-`windsurf`, `codex`, and `cline`. The interactive prompt shows the same list.
-Selecting one key never installs another key. The older `--extension` flag selects
-`pi` only.
-
-| Key | Surface written | Capability | Confidence |
-|---|---|---|---|
-| `claude` | `$CLAUDE_HOME/settings.json` | Prompt capture, tool capture, stop and compact consolidation | Verified |
-| `gemini` | `~/.gemini/settings.json` | `BeforePrompt`, `AfterTool`, `SessionEnd` | Measured hook grammar |
-| `pi` | `~/.omo/agent/extensions/sleep` | Full TypeScript extension capture and context injection | Verified |
-| `oh-my-pi` | `~/.omp/agent/extensions/sleep` | Pi-lineage extension path | Best effort |
-| `cursor` | `~/.cursor/hooks.json` | Tool capture and session-end consolidation | Documented native hooks |
-| `opencode` | `<project>/.opencode/` | Tool capture and idle consolidation through a project plugin | Verified plugin grammar |
-| `windsurf` | `~/.codeium/windsurf/hooks.json` | Prompt and code-write capture | Measured hook grammar |
-| `codex` | `~/.codex/config.toml` | Completion notification only; no per-turn prompt capture | Documented, limited |
-| `cline` | VS Code user `settings.json` | `request_created` capture only | Best effort |
-
-OpenCode is project-scoped. Set `SLEEP_PROJECT` when the project is not the
-current directory. The installer renders the repository path into the copied
-plugin and registers `./.opencode/plugins` in that project's
-`.opencode/opencode.json`.
-
-Codex has no per-turn hook. Its `[notify]` integration can wake consolidation
-when a run completes, but it cannot capture the prompt stream. If `[notify]`
-already owns a different command, Sleep leaves it unchanged. Cline and Oh My Pi
-are marked best effort because their public integration contracts are less stable.
-A missing event should be reported with the affected agent, config path, and the
-last lines from `~/.sleep/logs/`.
-
-Amp, Antigravity, GitHub Copilot, Aider, and OpenHands are not installer targets.
-Their available surfaces are respectively absent/unstable lifecycle hooks or
-transcript/event-stream polling, which this installer does not impersonate as a
-working command-hook integration.
-
-The installer runs the test suite first, creates backups before configuration
-changes, and is safe to run again. `--dry-run` does not modify existing links or
-config files. Uninstall removes only exact Sleep-owned commands, preserves foreign
-entries, and backs up JSON/TOML files before changing them. It is one Python
-script and works on macOS, Linux, and Windows; per-platform scheduling is chosen
-automatically:
-
-- **macOS** - a LaunchAgent (`~/Library/LaunchAgents/com.aydinnyunus.sleep-nightly.plist`), registered with `launchctl bootstrap` and read back with `launchctl print`, so an install that launchd did not take says so instead of printing "loaded".
-- **Linux** - a cron job (`crontab -l`, kept inside owned `# BEGIN/END aydinnyunus-sleep-nightly` markers).
-- **Windows** - a Task Scheduler task via `schtasks /create /tn aydinnyunus-sleep-nightly`.
-
-
-### Pi / OmO and Oh My Pi extensions
-
-Pi and OmO require Sleep's user-installed extension for automatic integration:
+Verify that the extension loaded:
 
 ```bash
-./install.sh --extension
-```
-
-The installer links this repository's `extension/` directory to the selected
-extension target only:
-
-```text
-pi        -> ~/.omo/agent/extensions/sleep
-oh-my-pi -> ~/.omp/agent/extensions/sleep
-```
-
-Use `--agents oh-my-pi` for Oh My Pi. `--extension` remains an alias for selecting
-`pi`; it does not install Oh My Pi implicitly.
-
-The extension loads on the next Pi or OmO session and performs three jobs:
-
-- captures user messages and relevant tool activity into T0, recording which tool ran and whether it succeeded,
-- injects matching T1 provisional memory into the agent context,
-- wakes the sleep policy after the agent settles.
-
-Verify that it loaded:
-
-```bash
-omo -p 'hi' >/dev/null 2>&1
+pi -p 'hi' >/dev/null 2>&1
 tail -4 ~/.sleep/logs/extension.log
 ```
 
 The log should contain `session_start`, `publish`, and `agent_settled` entries.
 
-Without this extension, the Sleep CLI still works when you run commands manually, and Claude Code can still use its own hooks. Pi and OmO, however, will not capture sessions, inject provisional memory, or trigger sleep automatically.
-
-### Install from npm (Pi / OmO)
-
-Sleep also ships as the npm package `pi-sleep-agent`, so Pi and OmO can use
-
-the extension without cloning the repository. Install it through the `pi install`
-
-package flow:
-
-```bash
-pi install npm:pi-sleep-agent
-# or, for a specific published version
-pi install npm:pi-sleep-agent@0.1.0
-```
-
-The package contains the extension (`pi.extensions`), the Sleep skill
-
-(`pi.skills`), and the Python runtime behind it, so the CLI works from the
-
-installed package too. Pi manages the package under its own directory; do not
-
-guess that path. The extension resolves its own runtime from the package and
-
-records it in the log, so the verification below proves it loaded the installed
-
-copy rather than a checkout:
-
-```bash
-omo -p 'hi' >/dev/null 2>&1
-tail -4 ~/.sleep/logs/extension.log     # session_start, publish, agent_settled
-```
-
-Those three log lines are the proof that the packaged extension loaded and its
-
-Python runtime ran. If they do not appear, reload the extension (`pi install` it
-
-again, or restart the session); do not dig under the package directory and guess
-
-a path.
-
-Verify the tarball contract locally without publishing:
-
-```bash
-npm run pack:check     # what npm pack would ship, as JSON
-npm run smoke:package  # install the tarball into an isolated Pi home and prove it loads
-```
-
-To remove Sleep and restore the backed-up configuration:
-
-```bash
-./uninstall.sh
-```
-
-On Windows, `python tools\uninstall.py` (or `py tools\uninstall.py`).
+For Claude Code, the package installs capture hooks and an optional nightly scheduler
+with `node <package>/dist/claude-install.mjs install`. See
+[Claude Code hooks](../README.md#claude-code-hooks).
 
 ## Quick start
 
 Check the installation:
 
 ```bash
-./sleep.py status -v
-./sleep.py doctor
-./sleep.py sleep --dry-run
+sleepctl status -v
+sleepctl doctor
+sleepctl sleep --dry-run
 ```
 
 Capture a useful observation manually when needed:
 
 ```bash
-./sleep.py capture   --text "The staging gateway requires X-Route: blue."   --kind fact   --source user
+sleepctl capture   --text "The staging gateway requires X-Route: blue."   --kind fact   --source user
 ```
 
 Run a consolidation pass:
 
 ```bash
-./sleep.py sleep --dry-run
-./sleep.py sleep --force
+sleepctl sleep --dry-run
+sleepctl sleep --force
 ```
 
 Review the resulting candidate before making it permanent:
 
 ```bash
-./sleep.py status -v
-./sleep.py show <candidate-id>
-./sleep.py promote <candidate-id> --dry-run
-./sleep.py promote <candidate-id>
+sleepctl status -v
+sleepctl show <candidate-id>
+sleepctl promote <candidate-id> --dry-run
+sleepctl promote <candidate-id>
 ```
 
 Reject an incorrect candidate without deleting its audit trail:
 
 ```bash
-./sleep.py refuse <candidate-id> --note "Incorrect for the current deployment."
+sleepctl refuse <candidate-id> --note "Incorrect for the current deployment."
 ```
 
 The rejected record stays in T1: `status` lists it under `refused` with your note, and a later
@@ -359,24 +217,24 @@ Every result stays reviewable. Candidates remain in T1 until you explicitly run 
 Preview the complete dream pass without model calls or writes:
 
 ```bash
-./sleep.py nightly --dry-run
-./sleep.py nightly --dry-run --stale https://old.internal/app   # also scan approved memory for a changed value
+sleepctl nightly --dry-run
+sleepctl nightly --dry-run --stale https://old.internal/app   # also scan approved memory for a changed value
 ```
 
 Run it now:
 
 ```bash
-./sleep.py nightly --force
+sleepctl nightly --force
 ```
 
 Run the two dream components separately when you want more control:
 
 ```bash
-./sleep.py mine --dry-run
-./sleep.py mine
+sleepctl mine --dry-run
+sleepctl mine
 
-./sleep.py replay --limit 3              # show the replay plan
-./sleep.py replay --run --limit 3 --budget 0.10
+sleepctl replay --limit 3              # show the replay plan
+sleepctl replay --run --limit 3 --budget 0.10
 ```
 
 `--budget` is the maximum cost per task across both replay arms. Dream reports are written under `$SLEEP_HOME/reports/` and never trigger promotion automatically.
@@ -385,26 +243,26 @@ Run the two dream components separately when you want more control:
 
 | Command | Purpose |
 |---|---|
-| `./sleep.py status -v` | Show buffer, candidate, quarantine, and permanent-memory status |
-| `./sleep.py sleep --dry-run` | Check whether the sleep gate would run |
-| `./sleep.py sleep --force` | Run consolidation now |
-| `./sleep.py show <id>` | Inspect a candidate and its rendered context |
-| `./sleep.py promote <id>` | Move an approved candidate to permanent memory |
-| `./sleep.py promote <id> --confirmed-by-user` | Promote a *preference* an agent read out of your behaviour, after you have read it and said it is right: the record is written with `source: user` and the date you confirmed it |
-| `./sleep.py demote <id> --note "..."` | Un-approve a promoted memory: mark the approved record as retracted (kept on record, not deleted) and reopen the candidate as refused. Also accepts a permanent record's filename slug or the `id:` it carries, so a memory whose candidate record is gone is still reversible |
-| `./sleep.py refuse <id> --note "..."` | Record that a candidate is incorrect |
-| `./sleep.py keep <id> [--weeks N]` | Park a candidate for N weeks (default 8) without deciding: the record stays provisional and the queue checks (`stale-candidate-unrediscovered`, `unused-candidate-never-served`, `served-ignored`) stop naming it until the window ends. Nothing is dropped and no status changes, because "I have seen this and I am not deciding yet" is a real answer |
-| `./sleep.py replay --run --limit 3` | Compare selected tasks with memory off and on |
-| `./sleep.py status -v` | ... and the last measured memory quality (`3 helps / 1 hurts / 4 ties from 8 samples`, or "no replay measurement has run yet") |
-| `./sleep.py mine --dry-run` | Find preferences repeated across sessions |
-| `./sleep.py nightly --dry-run` | Preview the unattended nightly workflow |
-| `./sleep.py sleep --min-urgency <points>` | Score the hygiene findings and let them waive `--min-interval` (default 2: a growing backlog or a stale candidate clears it, a dangling link does not). `--min-urgency 0` or `--no-doctor-gate` keeps the flat policy, and the record floor (`--min-records`) is never waived |
-| `./sleep.py doctor` | Find duplicate or overlapping memory records, flag contradicting candidates (same subject, one side carries a correction marker) and print the `supersede <older> <newer>` command to run, flag provisional candidates unrediscovered past their kind's threshold (4 weeks for a fact, 13 for a preference, 8 for a procedure, 52 for a warning; kind and threshold appear in the finding), flag records no session was ever served past their kind's unused threshold (8 / 26 / 12 / 52), flag provisional records that have sat for 2+ weeks and were never served at all (`never-served-candidate`), flag records that sessions did carry and then never acted on (`served-ignored`: two or more injections, no rediscovery, and half the kind's stale window gone by - the shape a stuck queue leaves behind), flag supersede pointers that name a record no longer in the store, report a T0 buffer larger
+| `sleepctl status -v` | Show buffer, candidate, quarantine, and permanent-memory status |
+| `sleepctl sleep --dry-run` | Check whether the sleep gate would run |
+| `sleepctl sleep --force` | Run consolidation now |
+| `sleepctl show <id>` | Inspect a candidate and its rendered context |
+| `sleepctl promote <id>` | Move an approved candidate to permanent memory |
+| `sleepctl promote <id> --confirmed-by-user` | Promote a *preference* an agent read out of your behaviour, after you have read it and said it is right: the record is written with `source: user` and the date you confirmed it |
+| `sleepctl demote <id> --note "..."` | Un-approve a promoted memory: mark the approved record as retracted (kept on record, not deleted) and reopen the candidate as refused. Also accepts a permanent record's filename slug or the `id:` it carries, so a memory whose candidate record is gone is still reversible |
+| `sleepctl refuse <id> --note "..."` | Record that a candidate is incorrect |
+| `sleepctl keep <id> [--weeks N]` | Park a candidate for N weeks (default 8) without deciding: the record stays provisional and the queue checks (`stale-candidate-unrediscovered`, `unused-candidate-never-served`, `served-ignored`) stop naming it until the window ends. Nothing is dropped and no status changes, because "I have seen this and I am not deciding yet" is a real answer |
+| `sleepctl replay --run --limit 3` | Compare selected tasks with memory off and on |
+| `sleepctl status -v` | ... and the last measured memory quality (`3 helps / 1 hurts / 4 ties from 8 samples`, or "no replay measurement has run yet") |
+| `sleepctl mine --dry-run` | Find preferences repeated across sessions |
+| `sleepctl nightly --dry-run` | Preview the unattended nightly workflow |
+| `sleepctl sleep --min-urgency <points>` | Score the hygiene findings and let them waive `--min-interval` (default 2: a growing backlog or a stale candidate clears it, a dangling link does not). `--min-urgency 0` or `--no-doctor-gate` keeps the flat policy, and the record floor (`--min-records`) is never waived |
+| `sleepctl doctor` | Find duplicate or overlapping memory records, flag contradicting candidates (same subject, one side carries a correction marker) and print the `supersede <older> <newer>` command to run, flag provisional candidates unrediscovered past their kind's threshold (4 weeks for a fact, 13 for a preference, 8 for a procedure, 52 for a warning; kind and threshold appear in the finding), flag records no session was ever served past their kind's unused threshold (8 / 26 / 12 / 52), flag provisional records that have sat for 2+ weeks and were never served at all (`never-served-candidate`), flag records that sessions did carry and then never acted on (`served-ignored`: two or more injections, no rediscovery, and half the kind's stale window gone by - the shape a stuck queue leaves behind), flag supersede pointers that name a record no longer in the store, report a T0 buffer larger
 than the 120-record consolidation window (with the count left outside it), and report records
 parked in quarantine awaiting a human (report only: it never supersedes, drops, merges or un-parks anything itself) |
-| `./sleep.py doctor --stale <value>` | Show which approved records still hold a stale value (e.g. a changed URL) |
-| `./sleep.py doctor --contradictions` | Ask a model to adjudicate shortlisted pairs of provisional records for conflicts (`--budget`, default $0.25); report-only, and each finding carries the `supersede <older> <newer>` command to run |
-| `./sleep.py doctor --contradictions --tier t2` | Adjudicate pairs of **approved** permanent memory instead of candidates (`--tier both` does both); a T2 finding is labelled `contradicting-memory` and carries the `demote <older>` command, because approved memory is un-approved, never superseded |
+| `sleepctl doctor --stale <value>` | Show which approved records still hold a stale value (e.g. a changed URL) |
+| `sleepctl doctor --contradictions` | Ask a model to adjudicate shortlisted pairs of provisional records for conflicts (`--budget`, default $0.25); report-only, and each finding carries the `supersede <older> <newer>` command to run |
+| `sleepctl doctor --contradictions --tier t2` | Adjudicate pairs of **approved** permanent memory instead of candidates (`--tier both` does both); a T2 finding is labelled `contradicting-memory` and carries the `demote <older>` command, because approved memory is un-approved, never superseded |
 
 The headless model call picks its transport by what exists on the machine, in this order:
 the host agent's own `omo -p` (used when an `omo` binary is on PATH), then `claude
@@ -414,14 +272,14 @@ the host agent's own `omo -p` (used when an `omo` binary is on PATH), then `clau
 wins). A failed transport does not silently fall back. OmO uses its own default
 model unless `--model` or `SLEEP_MODEL` supplies an OmO model name. The
 `ANTHROPIC_MODEL` setting is only for Claude and HTTP.
-| `./sleep.py prune [--session <id>] [--older-than <hours>]` | Archive consumed T0 scratch, file-level: with `--session` only that session's records move, with no `--session` the whole buffer is cleared. This is the explicit clear-out, so it moves whole files and ignores kinds; the selective rule that archives only the records a model call consumed belongs to the automatic pass (`run_sleep` reports `moved` / `archived_records` / `remaining` under `pruned`) |
-| `./sleep.py supersede <old> <new>` | Mark `<old>` invalid as of now and `<new>` valid as of now (`valid_until` / `valid_from`), so the window a memory was true is readable from the files |
-| `./sleep.py inject --project "$PWD"` | Print provisional context for the current project, newest first, each line dated |
-| `./sleep.py inject --project "$PWD" --query "..."` | Same, but rank records by overlap with the live request so the most relevant survive `--max` |
-| `./sleep.py inject --project "$PWD" --full` | Print each record's whole body instead of the index line |
-| `./sleep.py inject --project "$PWD" --topic deploy` | Only records whose `tags` carry that topic (an index lookup, not a keyword search) |
+| `sleepctl prune [--session <id>] [--older-than <hours>]` | Archive consumed T0 scratch, file-level: with `--session` only that session's records move, with no `--session` the whole buffer is cleared. This is the explicit clear-out, so it moves whole files and ignores kinds; the selective rule that archives only the records a model call consumed belongs to the automatic pass (`run_sleep` reports `moved` / `archived_records` / `remaining` under `pruned`) |
+| `sleepctl supersede <old> <new>` | Mark `<old>` invalid as of now and `<new>` valid as of now (`valid_until` / `valid_from`), so the window a memory was true is readable from the files |
+| `sleepctl inject --project "$PWD"` | Print provisional context for the current project, newest first, each line dated |
+| `sleepctl inject --project "$PWD" --query "..."` | Same, but rank records by overlap with the live request so the most relevant survive `--max` |
+| `sleepctl inject --project "$PWD" --full` | Print each record's whole body instead of the index line |
+| `sleepctl inject --project "$PWD" --topic deploy` | Only records whose `tags` carry that topic (an index lookup, not a keyword search) |
 
-Run `./sleep.py <command> --help` for command-specific options.
+Run `sleepctl <command> --help` for command-specific options.
 
 ## Capture and replay hygiene
 
@@ -440,12 +298,9 @@ replay clock or replacing the previous quality summary.
 
 ## Supported agents
 
-The installer support matrix and confidence levels live in [Install](#install).
-All selected integrations share `$SLEEP_HOME`, so candidates reviewed from one
-client are visible to another when the project scope matches. Capture depth is not
-identical: Claude, Gemini, Pi/OmO, OpenCode, Cursor, and Windsurf expose multiple
-lifecycle boundaries; Codex is completion-only; Cline is request-created-only;
-Oh My Pi is a best-effort Pi-lineage extension path.
+Pi loads Sleep through the `@geraldi/pi-memory` extension. Claude Code uses the hooks
+from `dist/claude-install.mjs`. Both share `$SLEEP_HOME`, so candidates reviewed from
+one client are visible to the other when the project scope matches.
 
 ## Configure unattended model calls
 
@@ -471,8 +326,8 @@ An explicit `--model` wins over `SLEEP_MODEL`, which wins over `ANTHROPIC_MODEL`
 Before enabling the schedule, test the same path manually:
 
 ```bash
-./sleep.py nightly --dry-run
-./sleep.py sleep --force --budget 0.10
+sleepctl nightly --dry-run
+sleepctl sleep --force --budget 0.10
 ```
 
 ## Review and safety model
@@ -526,50 +381,8 @@ Useful logs:
 Use another home for testing or for a separate memory pool:
 
 ```bash
-SLEEP_HOME=/tmp/my-sleep ./sleep.py status -v
+SLEEP_HOME=/tmp/my-sleep sleepctl status -v
 ```
-
-### Releases
-
-Every push to `main` publishes a real version. The GitHub Actions workflow bumps
-the patch number (`0.8.24` -> `0.8.25`), commits the bump, tags it, opens a
-GitHub Release, and publishes to the `latest` dist-tag, so a normal install
-always gets the newest commit:
-
-```bash
-npm i pi-sleep-agent        # the newest released version
-```
-
-The bump commit itself carries `[release]` and is skipped by the workflow, so the
-release does not trigger another release. There is no `dev` dist-tag: versions are
-normal semver, one per released commit.
-
-### Direct publishes from a scheduled machine
-
-A separate path exists for a machine that should publish without waiting on CI.
-`tools/dev-release.sh` packs the current checkout into a temporary directory,
-stamps the packed manifest with `-dev.<UTC timestamp>` (including seconds), and
-runs `npm publish --access public --tag dev`. The source version and the `latest`
-dist-tag stay unchanged, and this path does not dispatch GitHub Actions.
-
-The publisher needs Node.js, npm, `flock`, and a token with publish access.
-On `sbom-scanner`, the `ubuntu` crontab runs it every five minutes:
-
-```cron
-PATH=/usr/local/bin:/usr/bin:/bin
-SLEEP_HOME=/home/ubuntu/.sleep
-SLEEP_RELEASE_REPO=/home/ubuntu/sleep
-*/5 * * * * /home/ubuntu/sleep/tools/dev-release.sh >/dev/null 2>&1
-```
-
-Check the schedule with `crontab -l`. To stop publishing, remove only the
-`dev-release.sh` entry with `crontab -e`. No local macOS LaunchAgent is needed.
-
-Each run logs its start, published version, or failure in
-`~/.sleep/logs/dev-release.log`. A `flock` lock prevents overlapping publishes
-and releases automatically when the process ends. Temporary package files are
-removed after each run. Builds use the current checkout; this script does not
-update it from GitHub.
 
 ### Where permanent memory is written
 
@@ -592,15 +405,15 @@ rather than looking successful.
 
 An install that predates this keeps reading the project memory directory its records
 actually sit in, because a store has an external reader worth more than a tidy path.
-Run `./sleep.py status` to see which one is in force before moving records by hand.
+Run `sleepctl status` to see which one is in force before moving records by hand.
 
 ## Troubleshooting
 
 **Nothing was captured**
 
 ```bash
-./sleep.py status -v
-./sleep.py doctor
+sleepctl status -v
+sleepctl doctor
 ```
 
 Check `~/.sleep/logs/hook-fires.log`. If it is empty, the integration did not fire. If it contains events but the buffer is empty, the events were ignored or quarantined.
@@ -610,18 +423,18 @@ Check `~/.sleep/logs/hook-fires.log`. If it is empty, the integration did not fi
 The default gate requires 3 records and a 6-hour interval. Inspect the decision with:
 
 ```bash
-./sleep.py sleep --dry-run
+sleepctl sleep --dry-run
 ```
 
 Use `--force` only when you intentionally want a model call.
 
 **The scheduled pass cannot reach the model**
 
-Confirm that `~/.sleep/env` exists, has mode `0600`, and contains the same provider settings used by your interactive shell. A `SLEEP_MEMORY_DIR` line in that same file is honoured by scheduled runs; see [Where permanent memory is written](#where-permanent-memory-is-written). Then run `./sleep.py sleep --force` before relying on the scheduled pass (launchd / cron / Task Scheduler).
+Confirm that `~/.sleep/env` exists, has mode `0600`, and contains the same provider settings used by your interactive shell. A `SLEEP_MEMORY_DIR` line in that same file is honoured by scheduled runs; see [Where permanent memory is written](#where-permanent-memory-is-written). Then run `sleepctl sleep --force` before relying on the scheduled pass (launchd / cron / Task Scheduler).
 
 **A candidate appears in the wrong context**
 
-Run `./sleep.py show <id>` and check its `cwd`. Mixed-project batches are partitioned by canonical `cwd`; each project is consolidated independently, while records without a project address stay in T0.
+Run `sleepctl show <id>` and check its `cwd`. Mixed-project batches are partitioned by canonical `cwd`; each project is consolidated independently, while records without a project address stay in T0.
 
 ## More documentation
 
@@ -629,4 +442,4 @@ Run `./sleep.py show <id>` and check its `cwd`. Mixed-project batches are partit
 - [Measured evidence and validation history](docs/EVIDENCE.md)
 - [Agent-memory landscape: what other tools do that sleep does not](docs/MEMORY-TOOLS-COMPARISON.md)
 - [Sleep Framework analysis](sleep-framework.md)
-- [Shared `/sleep` skill](shared-skill/sleep/SKILL.md)
+- [`/sleep` skill](skills/sleep/SKILL.md)

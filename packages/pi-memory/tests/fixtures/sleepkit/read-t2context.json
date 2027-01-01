@@ -1,0 +1,6 @@
+{
+	"dir": "<HOME>/memory",
+	"total": 2,
+	"shown": 2,
+	"text": "Approved long-term memory (T2). Each line is a record a person approved. Newer lines win when two conflict. The full record is the file named in brackets, under <HOME>/memory.\n\n- [deploy] 2026-12-12 Deploy with the VPN.\n- [manual] VPN help written by hand."
+}

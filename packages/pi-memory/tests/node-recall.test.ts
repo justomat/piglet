@@ -1,9 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { recall, serveRecall } from "../src/sleep/recall.js";
+import { readSleepkitFixture } from "./sleepkit-fixtures.js";
 
 it("recalls old and current memory over stdio without returning private lines", async () => {
 	const home = mkdtempSync(path.join(tmpdir(), "piglet-node-recall-"));
@@ -21,12 +21,7 @@ it("recalls old and current memory over stdio without returning private lines", 
 			{ tier: "durable", source: "MEMORY.md:3", text: "VPN access requires onboarding." },
 			{ tier: "pending", source: "SCRATCHPAD.md:1", text: "VPN setup is pending." },
 		]);
-		if (process.env.PI_MEMORY_PYTHON_PARITY === "1") {
-			const baseline = execFileSync("python3", ["-B", "-c", "import json,sys; from sleepkit.recall_mcp import recall; print(json.dumps(recall('VPN', pi=sys.argv[1])))", pi], {
-				cwd: path.resolve(__dirname, "../sleep"), env: { ...env, PATH: process.env.PATH }, encoding: "utf8",
-			});
-			expect(hits).toEqual(JSON.parse(baseline));
-		}
+		expect(hits).toEqual(readSleepkitFixture("recall", home));
 		const lines = [
 			{ id: 1, method: "initialize", params: { protocolVersion: "2024-11-05" } },
 			{ method: "notifications/initialized" },

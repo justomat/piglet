@@ -1,0 +1,17 @@
+[
+	{
+		"tier": "durable",
+		"source": "sleep:vpn",
+		"text": "VPN is required for deployments."
+	},
+	{
+		"tier": "durable",
+		"source": "MEMORY.md:3",
+		"text": "VPN access requires onboarding."
+	},
+	{
+		"tier": "pending",
+		"source": "SCRATCHPAD.md:1",
+		"text": "VPN setup is pending."
+	}
+]

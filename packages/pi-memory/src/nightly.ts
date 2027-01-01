@@ -27,7 +27,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import os from "node:os";
 import path from "node:path";
 import { getAgentDir, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { resolvePi } from "./python.js";
+import { resolvePi } from "./pi-bin.js";
 import { resolveSleepRoot, runtimePath, sleepDisabled, sleepHome } from "./sleep/settings.js";
 
 export interface NightlyConfig {

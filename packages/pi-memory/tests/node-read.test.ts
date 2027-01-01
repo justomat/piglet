@@ -1,10 +1,10 @@
-import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { expect, it } from "vitest";
 import { searchStore } from "../src/sleep/search.js";
 import { renderT2 } from "../src/sleep/t2.js";
+import { readSleepkitFixture } from "./sleepkit-fixtures.js";
 
 it("reads an existing Sleep store without changing search results or approved context", async () => {
 	const home = mkdtempSync(path.join(tmpdir(), "piglet-node-sleep-"));
@@ -31,12 +31,9 @@ it("reads an existing Sleep store without changing search results or approved co
 		const block = await renderT2(env, repo);
 		expect(block).toMatchObject({ dir: env.SLEEP_MEMORY_DIR, total: 2, shown: 2 });
 		expect(block.text).toContain("- [deploy] 2026-12-12 Deploy with the VPN.");
-		if (process.env.PI_MEMORY_PYTHON_PARITY === "1") {
-			const python = (args: string[]) => JSON.parse(execFileSync("python3", ["-B", "-m", ...args], { cwd: repo, env, encoding: "utf8" }));
-			expect(hits).toEqual(python(["sleepkit.search", "--json", "--tag", "#VPN", "--project", workingDirectory, "VPN"]));
-			expect(archived).toEqual(python(["sleepkit.search", "--json", "--archive", "--project", workingDirectory, "VPN"]));
-			expect(block).toEqual(python(["sleepkit.t2context"]));
-		}
+		expect(hits).toEqual(readSleepkitFixture("read-search-tag", home));
+		expect(archived).toEqual(readSleepkitFixture("read-search-archive", home));
+		expect(block).toEqual(readSleepkitFixture("read-t2context", home));
 	} finally {
 		rmSync(home, { recursive: true, force: true });
 	}

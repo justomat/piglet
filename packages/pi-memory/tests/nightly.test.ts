@@ -20,7 +20,7 @@ import {
 	syncSchedule,
 	windowsTaskArgs,
 } from "../src/nightly.js";
-import { resolvePython, which } from "../src/python.js";
+import { resolvePi, which } from "../src/pi-bin.js";
 
 const at3 = { hour: 3, minute: 0 };
 const tmp = () => mkdtempSync(path.join(tmpdir(), "pi-memory-nightly-"));
@@ -230,14 +230,14 @@ describe("registerNightly", () => {
 	});
 });
 
-describe("python and spec resolution", () => {
+describe("pi and spec resolution", () => {
 	it("finds .exe files through PATHEXT on Windows", () => {
 		const dir = tmp();
-		writeFileSync(path.join(dir, "python.exe"), "");
-		expect(which("python", { PATH: dir, PATHEXT: ".EXE" }, "win32")).toBe(path.join(dir, "python.exe"));
-		expect(resolvePython({ PATH: dir, PATHEXT: ".EXE" }, "win32")).toBe(path.join(dir, "python.exe"));
-		expect(resolvePython({ PATH: "", PI_MEMORY_PYTHON: "/x/py" }, "linux")).toBe("/x/py");
-		expect(resolvePython({ PATH: "" }, "linux")).toBe("python3");
+		writeFileSync(path.join(dir, "pi.exe"), "");
+		expect(which("pi", { PATH: dir, PATHEXT: ".EXE" }, "win32")).toBe(path.join(dir, "pi.exe"));
+		expect(resolvePi({ PATH: dir, PATHEXT: ".EXE" }, "win32")).toBe(path.join(dir, "pi.exe"));
+		expect(resolvePi({ PATH: "", PI_BIN: "/x/pi" }, "linux")).toBe("/x/pi");
+		expect(resolvePi({ PATH: "" }, "linux")).toBe("");
 	});
 
 	it("builds a spec from the packaged runner", () => {
