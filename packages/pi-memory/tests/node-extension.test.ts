@@ -71,6 +71,13 @@ describe("sleep extension registration", () => {
 		expect(process.env.SLEEP_REPO).toBe("/pkg/sleep");
 	});
 
+	it("does not export a default SLEEP_HOME", () => {
+		vi.stubEnv("HOME", process.env.SLEEP_HOME);
+		vi.stubEnv("SLEEP_HOME", undefined);
+		sleep(fakePi().api, fakeRuntime().runtime);
+		expect(process.env.SLEEP_HOME).toBeUndefined();
+	});
+
 	it("keeps a SLEEP_REPO the human set", () => {
 		vi.stubEnv("SLEEP_REPO", "/mine");
 		sleep(fakePi().api, fakeRuntime().runtime);
@@ -78,10 +85,12 @@ describe("sleep extension registration", () => {
 	});
 
 	it("writes the load trace under SLEEP_HOME", async () => {
+		const home = process.env.SLEEP_HOME!;
 		const pi = fakePi();
 		sleep(pi.api, fakeRuntime().runtime);
 		await pi.fire("session_start", { reason: "startup" }, ctx());
-		const log = readFileSync(path.join(process.env.SLEEP_HOME!, "logs", "extension.log"), "utf8");
+		expect(process.env.SLEEP_HOME).toBe(home);
+		const log = readFileSync(path.join(home, "logs", "extension.log"), "utf8");
 		expect(log).toMatch(/\tsession_start\treason=startup cwd=\/work\/repo repo=\/pkg\/sleep sleepctl=\/pkg\/dist\/sleepctl.mjs\n/);
 		expect(log).toMatch(/\tpublish\tnothing to publish project=\/work\/repo ok=true/);
 	});
