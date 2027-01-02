@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { parseConfig } from "../src/config.ts";
 import piVirtualModel, { createVirtualModels } from "../src/index.ts";
+import { discoverFamilies } from "../src/resolve.ts";
 
 const m = (provider, id, extra = {}) => ({ provider, id, name: id, api: "x", reasoning: true, contextWindow: 1000, maxTokens: 100, input: ["text"], ...extra });
 
@@ -49,6 +50,18 @@ const route = (h, id, request = {}) => {
 	const out = def.route({ reason: "user", thinkingLevel: "high", messages: [], ...request }, h.ctx);
 	return `${out.model.provider}/${out.model.id}:${out.thinkingLevel}`;
 };
+
+test("discoverFamilies keeps interleaved families separate and orders members newest first", () => {
+	const astra62 = m("openai-codex", "gpt-6.2-astra");
+	const opus5 = m("anthropic", "claude-opus-5");
+	const astra63 = m("openai-codex", "gpt-6.3-astra");
+	const opus55 = m("anthropic", "claude-opus-5-5");
+	const otherOpus55 = m("aisswitch-anthropic", "claude-opus-5-5");
+	assert.deepEqual(discoverFamilies([astra62, opus5, astra63, opus55, otherOpus55]), [
+		{ family: "claude-opus", members: [otherOpus55, opus55, opus5] },
+		{ family: "gpt-astra", members: [astra63, astra62] },
+	]);
+});
 
 test("registers ~latest/<family> for every family across providers", () => {
 	const h = harness();
