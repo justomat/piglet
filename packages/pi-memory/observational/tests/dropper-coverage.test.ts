@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+	emptyCoverageSummaryByRelevance,
 	observationToDropperLine,
 	reflectionCoverageMap,
 	reflectionCoverageTierForCount,
 	summarizeCoverageByRelevance,
+	summarizeCoverageByRelevanceForIds,
 	summarizeCoverageTransitionsByRelevance,
 } from "../src/agents/dropper/agent.js";
 import { observation, reflection } from "./fixtures/session.js";
@@ -49,6 +51,25 @@ describe("V3 dropper reflection coverage helpers", () => {
 				strong: { count: 1, tokens: 7 },
 			},
 		});
+	});
+
+	it("returns a fresh empty summary without reading observation IDs for an empty selection", () => {
+		const observations = [{
+			...observation("aaaaaaaaaaaa"),
+			get id(): string { throw new Error("Unexpected observation lookup"); },
+		}];
+		const summary = summarizeCoverageByRelevanceForIds([], observations, new Map());
+		expect(summary).toEqual(emptyCoverageSummaryByRelevance());
+		expect(summary).not.toBe(summarizeCoverageByRelevanceForIds([], observations, new Map()));
+	});
+
+	it("counts duplicate selected IDs and skips unknown IDs", () => {
+		const selected = observation("aaaaaaaaaaaa", { relevance: "low", tokenCount: 3 });
+		const ids = [selected.id, "unknown", selected.id];
+		const coverage = new Map([[selected.id, "partial" as const]]);
+		expect(summarizeCoverageByRelevanceForIds(ids, [selected], coverage)).toEqual(
+			summarizeCoverageByRelevance([selected, selected], coverage),
+		);
 	});
 
 	it("summarizes coverage transitions by relevance without exposing ids", () => {

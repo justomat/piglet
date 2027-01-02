@@ -77,6 +77,7 @@ export function summarizeCoverageByRelevanceForIds(
 	observations: readonly Observation[],
 	coverageById: ReadonlyMap<string, ReflectionCoverageTier>,
 ): CoverageSummaryByRelevance {
+	if (ids.length === 0) return emptyCoverageSummaryByRelevance();
 	const byId = new Map(observations.map((observation) => [observation.id, observation]));
 	const selected = ids.flatMap((id) => {
 		const observation = byId.get(id);
