@@ -18,9 +18,9 @@ export function parseBuffer(line: string): BufferRecord | undefined {
 	try { const value: unknown = JSON.parse(line); return isObject(value) ? value : undefined; } catch { return undefined; }
 }
 
-/** One JSONL line as Python reads it: strict UTF-8 and a JSON object, else nothing. */
-function parseBufferLine(line: Uint8Array): BufferRecord | undefined {
-	try { return parseBuffer(decodeUtf8(line)); } catch { return undefined; }
+/** null marks invalid UTF-8; undefined marks a line without a JSON object. */
+function parseBufferLine(line: Uint8Array): BufferRecord | undefined | null {
+	try { return parseBuffer(decodeUtf8(line)); } catch { return null; }
 }
 
 function lines(bytes: Buffer): Buffer[] {
@@ -35,7 +35,8 @@ function lines(bytes: Buffer): Buffer[] {
 }
 
 /** T0 rows in file order, keyed by buffer file name; one session or all of them. */
-export async function readBuffer(env: Environment = process.env, session = "", cwd = process.cwd()): Promise<BufferSnapshot> {
+export async function readBuffer(env: Environment = process.env, session = "", cwd = process.cwd(),
+	onInvalidUtf8?: (name: string, count: number, firstLine: number) => void): Promise<BufferSnapshot> {
 	if (!validSession(session)) throw new Error("Invalid session");
 	const dir = storeLayout(env, cwd).buffer;
 	const names = session ? [session + ".jsonl"] : await listNames(dir);
@@ -44,7 +45,17 @@ export async function readBuffer(env: Environment = process.env, session = "", c
 		if (!name.endsWith(".jsonl")) continue;
 		try {
 			const bytes = await readFile(path.join(dir, name));
-			snapshot[name] = lines(bytes).flatMap(line => { const row = parseBufferLine(line); return row ? [row] : []; });
+			let count = 0, firstLine = 0;
+			const rows: BufferRecord[] = [];
+			for (const [index, line] of lines(bytes).entries()) {
+				const row = parseBufferLine(line);
+				if (row === null) {
+					count++;
+					firstLine ||= index + 1;
+				} else if (row) rows.push(row);
+			}
+			snapshot[name] = rows;
+			if (count) onInvalidUtf8?.(name, count, firstLine);
 		} catch (error) {
 			if (!isErrorCode(error, "ENOENT", "EISDIR")) throw error;
 		}
@@ -68,15 +79,15 @@ export async function appendBuffer(row: BufferRecord & { text: string; kind: str
 	await mkdir(dir, { recursive: true });
 	const file = path.join(dir, (session || "anon") + ".jsonl");
 	await withWriteLock(file, async () => {
-		const current = await readFile(file, "utf8").catch(error => {
-			if (isErrorCode(error, "ENOENT")) return "";
+		const current = await readFile(file).catch(error => {
+			if (isErrorCode(error, "ENOENT")) return Buffer.alloc(0);
 			throw error;
 		});
-		if (!current.split("\n").some(line => {
-			const other = parseBuffer(line);
+		if (!lines(current).some(line => {
+			const other = parseBufferLine(line);
 			return other?.text === row.text && other.kind === row.kind;
 		})) {
-			await appendFile(file, (current && !current.endsWith("\n") ? "\n" : "") + JSON.stringify(row) + "\n", { mode: 0o600 });
+			await appendFile(file, (current.length && current.at(-1) !== 10 ? "\n" : "") + JSON.stringify(row) + "\n", { mode: 0o600 });
 		}
 	});
 }
@@ -101,8 +112,8 @@ export async function archiveSnapshot(snapshot: BufferSnapshot, env: Environment
 			for (const row of rows) { const key = identity(row); wanted.set(key, (wanted.get(key) ?? 0) + 1); }
 			const kept: Buffer[] = [], taken: Buffer[] = [];
 			for (const line of lines(bytes)) {
-				const record = parseBuffer(line.toString("utf8"));
-				const key = record && identity(record);
+				const record = parseBufferLine(line);
+				const key = record ? identity(record) : undefined;
 				const count = key === undefined ? 0 : wanted.get(key) ?? 0;
 				if (key !== undefined && count) { wanted.set(key, count - 1); taken.push(line); }
 				else kept.push(line);

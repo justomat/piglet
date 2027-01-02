@@ -152,6 +152,7 @@ describe("doctor", () => {
 		put("sleep/buffer/small.jsonl", rows.repeat(20));
 		put("sleep/buffer/ignored.txt", rows.repeat(121));
 		expect(await doctor(options)).toEqual([
+			{ issue: "buffer-invalid-utf8", session: "full", count: 1, first_line: 125 },
 			{ issue: "buffer-exceeds-consolidation-window", session: "long", buffer_records: 122, window: 120, outside_window: 2 },
 		]);
 	});

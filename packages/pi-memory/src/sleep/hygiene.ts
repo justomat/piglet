@@ -16,7 +16,7 @@ export type DoctorOptions = {
 
 type Pair = [string, string];
 type QueueFinding = { id: string; kind: string; threshold_weeks: number; age_days: number };
-type BufferFinding = { issue: "buffer-exceeds-consolidation-window"; session: string; buffer_records: number; window: number; outside_window: number };
+type BufferFinding = { issue: "buffer-invalid-utf8"; session: string; count: number; first_line: number } | { issue: "buffer-exceeds-consolidation-window"; session: string; buffer_records: number; window: number; outside_window: number };
 export type DoctorFinding =
 	| { issue: "duplicate-heading-in-file"; heading: string; count: number; file: string }
 	| { issue: "stale-value-in-memory"; file: string; value: string }
@@ -116,7 +116,10 @@ function queueFindings(pool: CandidateRecord[], now: Date): DoctorFinding[] {
 
 async function bufferFindings(env: Environment, cwd: string): Promise<BufferFinding[]> {
 	const findings: BufferFinding[] = [];
-	for (const [name, rows] of Object.entries(await readBuffer(env, "", cwd))) {
+	const snapshot = await readBuffer(env, "", cwd, (name, count, firstLine) => {
+		findings.push({ issue: "buffer-invalid-utf8", session: name.slice(0, -6), count, first_line: firstLine });
+	});
+	for (const [name, rows] of Object.entries(snapshot)) {
 		if (rows.length > BUFFER_WINDOW) findings.push({ issue: "buffer-exceeds-consolidation-window", session: name.slice(0, -6),
 			buffer_records: rows.length, window: BUFFER_WINDOW, outside_window: rows.length - BUFFER_WINDOW });
 	}
