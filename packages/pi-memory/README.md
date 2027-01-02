@@ -63,7 +63,7 @@ Do not install `pi-observational-memory` or `pi-sleep-agent` with this package. 
 
 A `#` note must be one line and start with `#` and then a space, or with `#` and one of the kind names above. Anything else goes to the model as a normal prompt: `##`, `#!`, `#123 fix this`, `#tag ...`, an empty `#`, and pasted text with more than one line. A note goes to the buffer like any other capture, so it reaches permanent memory only after the dream pass and `/sleep promote`.
 
-The `sleep` skill tells the agent how to use the sleep CLI.
+See the [Sleep guide](sleep/README.md) for the Node CLI, review commands and model costs. The [Sleep skill](sleep/skills/sleep/SKILL.md) lists Pi shortcuts.
 
 
 ## Recall from other agents
@@ -101,8 +101,8 @@ Remove legacy Python Sleep hooks with their original uninstaller before installi
 ## How it runs
 
 - On each turn, observational memory may run the observer, reflector or dropper in the background. See [observational/docs/how-it-works.md](observational/docs/how-it-works.md).
-- When the agent settles, sleep checks its gate. By default it needs at least 3 records and 6 hours since the last pass. If the gate passes, the dream pass runs as a separate background process.
-- The dream pass calls a model through `pi -p` with no extensions, skills, context files or MCP servers. It uses your default Pi model, or `SLEEP_MODEL` when that is set.
+- When the agent settles, sleep checks its gate. By default it needs at least 3 records and 6 hours since the last pass. Urgent findings can waive the time interval. Pi runs this check and any consolidation in a background process.
+- By default, the Pi extension calls a model through `pi -p` with no extensions, skills, context files or MCP servers. It uses your default Pi model, or `SLEEP_MODEL` when that is set.
 - At each request, sleep adds T1 memory for the current project to the context. The block is marked as unverified background.
 - Each turn, approved T2 memory is added to the system prompt (preferences, then procedures and warnings, then the newest facts), up to `PI_MEMORY_T2_MAX_CHARS` (16000). The block is rebuilt only when T2 changes, so the prompt cache keeps working.
 - Every day at 03:00 the full dream pass (`nightly`) runs. See [Daily dream pass](#daily-dream-pass).
@@ -119,7 +119,7 @@ The extension installs one OS scheduler entry, so the pass runs even when Pi is 
 
 Every scheduler runs the same command: `node <package>/dist/sleepctl.mjs scheduler --config $SLEEP_HOME/pi-memory-nightly.config.json --log`. The config file holds `PATH`, `PI_BIN` and `SLEEP_HOME`, never credentials. A lock under `$SLEEP_HOME` makes sure the pass runs once per day. If no scheduler can be installed, a timer inside Pi runs the pass while Pi is open. Output goes to `$SLEEP_HOME/logs/nightly.log`.
 
-The pass mines repeated preferences, consolidates the buffer (when at least 3 records wait), and runs the hygiene report. Replay, which spends model budget to measure memory, is off unless `nightlyReplay` is true.
+The pass mines repeated preferences, runs the hygiene checks and consolidates the buffer when the gate passes. Replay, which spends model budget to measure memory, is off unless `nightlyReplay` is true.
 
 Settings, in `~/.pi/agent/settings.json` or `<project>/.pi/settings.json`:
 
@@ -160,7 +160,7 @@ The Node runtime supports Pi and Claude model transports, but not the standalone
 ## Changes from upstream
 
 - `src/` is new. It holds the combined entry and the bridge.
-- `src/sleep/` contains the Node Sleep runtime and read-only MCP recall server. The standalone Python Sleep runtime was removed. `sleep/` keeps only the Pi extension, prompts, replay tasks, skill and docs.
+- `src/sleep/` contains the Node Sleep runtime and read-only MCP recall server. The standalone Python Sleep runtime was removed. The Pi extension is in `src/sleep/extension.ts`. The `sleep/` directory holds prompts, replay tasks, the Pi skill and documentation.
 - `observational/src` imports `Type` from `typebox`, as Pi 1.12 recommends.
 - `observational/tests/oauth-end-to-end.test.ts` also mocks `/chat/completions`, because Pi 1.12 sends `kimi-coding` requests to that endpoint.
 
