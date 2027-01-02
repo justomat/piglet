@@ -1,3 +1,4 @@
+import { estimateTokens, selectWithinBudget } from "./select-within-budget.js";
 import type { Observation, Reflection } from "./types.js";
 
 const CONTEXT_USAGE_INSTRUCTIONS = `These are condensed memories from earlier in this session.
@@ -38,26 +39,6 @@ export type RenderedSummary = {
 	omittedReflections: number;
 	omittedObservations: number;
 };
-
-function estimateTokens(text: string): number {
-	return Math.ceil(text.length / 4);
-}
-
-/** Newest-first selection of records whose rendered lines fit `budget`, returned in original order. */
-function selectWithinBudget<T>(records: T[], line: (record: T) => string, budget: number): { kept: T[]; tokens: number } {
-	const keptIndexes: number[] = [];
-	let tokens = 0;
-	for (let i = records.length - 1; i >= 0; i--) {
-		const cost = estimateTokens(line(records[i])) + 1;
-		// Skip a record that does not fit instead of stopping: a single long
-		// newest record must not hide shorter older ones that still fit.
-		if (tokens + cost > budget) continue;
-		tokens += cost;
-		keptIndexes.push(i);
-	}
-	keptIndexes.reverse();
-	return { kept: keptIndexes.map((i) => records[i]), tokens };
-}
 
 export function renderSummaryWithBudget(
 	reflections: Reflection[],

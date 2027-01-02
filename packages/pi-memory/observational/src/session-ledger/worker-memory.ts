@@ -1,4 +1,5 @@
 import { observationToSummaryLine, reflectionToSummaryLine } from "./render-summary.js";
+import { selectWithinBudget } from "./select-within-budget.js";
 import type { Observation, Reflection } from "./types.js";
 
 export type WorkerMemorySlice = {
@@ -7,30 +8,6 @@ export type WorkerMemorySlice = {
 	omittedReflections: number;
 	omittedObservations: number;
 };
-
-function lineTokens(line: string): number {
-	return Math.ceil(line.length / 4) + 1;
-}
-
-/**
- * Pick records whose rendered lines fit `budget`, starting from the newest
- * (default) or the oldest end, and return them in original order.
- */
-function pick<T>(records: T[], line: (record: T) => string, budget: number, from: "newest" | "oldest"): { kept: T[]; tokens: number } {
-	const indexes: number[] = [];
-	let tokens = 0;
-	const order = from === "newest" ? records.map((_, i) => records.length - 1 - i) : records.map((_, i) => i);
-	for (const i of order) {
-		const cost = lineTokens(line(records[i]));
-		// Skip a record that does not fit instead of stopping: a single long
-		// newest record must not hide shorter older ones that still fit.
-		if (tokens + cost > budget) continue;
-		tokens += cost;
-		indexes.push(i);
-	}
-	indexes.sort((a, b) => a - b);
-	return { kept: indexes.map((i) => records[i]), tokens };
-}
 
 /**
  * Bound the prior memory a worker prompt carries. The ledger grows without
@@ -52,9 +29,9 @@ export function boundWorkerMemory(
 		return { reflections, observations, omittedReflections: 0, omittedObservations: 0 };
 	}
 	const from = options.observationsFrom ?? "newest";
-	const reserved = pick(observations, observationToSummaryLine, Math.floor(maxTokens / 2), from);
-	const keptReflections = pick(reflections, reflectionToSummaryLine, maxTokens - reserved.tokens, "newest");
-	const keptObservations = pick(observations, observationToSummaryLine, maxTokens - keptReflections.tokens, from);
+	const reserved = selectWithinBudget(observations, observationToSummaryLine, Math.floor(maxTokens / 2), from);
+	const keptReflections = selectWithinBudget(reflections, reflectionToSummaryLine, maxTokens - reserved.tokens);
+	const keptObservations = selectWithinBudget(observations, observationToSummaryLine, maxTokens - keptReflections.tokens, from);
 	return {
 		reflections: keptReflections.kept,
 		observations: keptObservations.kept,

@@ -32,6 +32,15 @@ describe("bounded worker memory", () => {
 		expect(slice.reflections.map((ref) => ref.id)).toEqual(["e3eeeeeeeeee", "e4eeeeeeeeee"]);
 	});
 
+	it("skips an oversized oldest observation and keeps the next records that fit exactly", () => {
+		const oldest = observation("aaaaaaaaaaaa", { content: "x".repeat(4000) });
+		const records = [oldest, ...observations];
+
+		// Each remaining line costs ceil(183 / 4) + 1 = 47 tokens.
+		expect(boundWorkerMemory([], records, 94, { observationsFrom: "oldest" }).observations).toEqual(observations.slice(0, 2));
+		expect(boundWorkerMemory([], records, 93, { observationsFrom: "oldest" }).observations).toEqual(observations.slice(0, 1));
+	});
+
 	it("lets reflections reclaim budget observations do not use", () => {
 		const slice = boundWorkerMemory(reflections, observations.slice(0, 1), 200);
 
