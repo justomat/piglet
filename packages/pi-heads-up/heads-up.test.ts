@@ -6,7 +6,7 @@ import { renderCard, renderChips } from './card.js';
 import { DEFAULT_CONFIG, loadConfig, pushFront, readStore, updateStore } from './config.js';
 import { Panel, resolveDirectKey, sideRequest, type Shown } from './index.js';
 import { parseNote, type Note } from './parse.js';
-import { buildDigest, checkPrompt, variantPrompt } from './prompt.js';
+import { buildDigest, checkPrompt, extractText, variantPrompt } from './prompt.js';
 
 const tempDirs: string[] = [];
 const makeTempDir = (): string => {
@@ -58,6 +58,17 @@ describe('parseNote', () => {
     expect(parseNote('learn: none')).toBeNull();
     expect(parseNote('learn: Something.\ntag: Heads up\nexplain:\n**Title only**')).toBeNull();
     expect(parseNote('learn: Something.\ntag: Unknown\nexplain:\n**T**\nBody')).toBeNull();
+  });
+});
+
+describe('extractText', () => {
+  it('joins only reply text blocks with newlines and trims the combined text', () => {
+    const content = [
+      { type: 'text', text: '  **Title**' },
+      { type: 'thinking', thinking: 'hidden' },
+      { type: 'text', text: '  Body.\n' },
+    ];
+    expect(extractText(content)).toBe('**Title**\n  Body.');
   });
 });
 

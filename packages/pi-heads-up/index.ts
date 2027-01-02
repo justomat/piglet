@@ -53,6 +53,7 @@ import {
   chatPrompt,
   checkPrompt,
   checkSystem,
+  extractText,
   gateQuestion,
   pagePrompt,
   type RewriteVariant,
@@ -506,12 +507,7 @@ export default function headsUp(pi: ExtensionAPI) {
     }
 
     if (reply.stopReason === 'aborted') return null;
-    const replyText = reply.content
-      .filter((c): c is { type: 'text'; text: string } => c.type === 'text')
-      .map((c) => c.text)
-      .join('\n')
-      .trim();
-    return { text: replyText, cost: reply.usage?.cost.total };
+    return { text: extractText(reply.content), cost: reply.usage?.cost.total };
   };
 
   const sessionDigest = (ctx: ExtensionContext) =>

@@ -136,7 +136,7 @@ const extractBlocks = (content: unknown): LooseBlock[] => {
   return content.filter((b): b is LooseBlock => typeof b === 'object' && b !== null);
 };
 
-const extractText = (content: unknown): string =>
+export const extractText = (content: unknown): string =>
   extractBlocks(content)
     .filter((b): b is { type: 'text'; text: string } => b.type === 'text' && typeof b.text === 'string')
     .map((b) => b.text)
