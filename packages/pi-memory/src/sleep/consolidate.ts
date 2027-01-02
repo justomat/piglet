@@ -199,12 +199,14 @@ async function existingPool(deps: DistillDependencies, origin: string): Promise<
 }
 
 export function summarizeIngest(results: readonly IngestResult[]): IngestResult {
-	return {
-		proposals: results.reduce((sum, result) => sum + result.proposals, 0),
-		accepted: results.reduce((sum, result) => sum + result.accepted, 0),
-		refused: results.flatMap(result => result.refused),
-		accepted_ids: results.flatMap(result => result.accepted_ids),
-	};
+	const summary: IngestResult = { proposals: 0, accepted: 0, refused: [], accepted_ids: [] };
+	for (const result of results) {
+		summary.proposals += result.proposals;
+		summary.accepted += result.accepted;
+		for (const refusal of result.refused) summary.refused.push(refusal);
+		for (const id of result.accepted_ids) summary.accepted_ids.push(id);
+	}
+	return summary;
 }
 
 async function ingestRecords(deps: Pick<DistillDependencies, "addCandidate">, proposals: readonly Proposal[],
