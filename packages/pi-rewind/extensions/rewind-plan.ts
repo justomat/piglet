@@ -76,18 +76,18 @@ const ACTION_LABEL: Record<RestoreAction, string> = {
 
 /** Dialog text that lists the files a restore will touch. */
 export function formatRestorePlan(heading: string, plan: readonly PlannedRestoreChange[], maxLines = 15): string {
-	const outside = plan.filter((change) => change.changedOutsidePi).length;
+	const outside = plan.filter((change) => change.changedOutsidePi);
 	const lines = [`${heading} ${plan.length} ${plan.length === 1 ? "file changes" : "files change"}:`];
 	// Show files changed outside Pi first: those are the edits a restore would lose.
-	const ordered = [...plan.filter((c) => c.changedOutsidePi), ...plan.filter((c) => !c.changedOutsidePi)];
+	const ordered = [...outside, ...plan.filter((change) => !change.changedOutsidePi)];
 	for (const change of ordered.slice(0, maxLines)) {
 		const mark = change.changedOutsidePi ? "  ! changed outside Pi" : "";
 		lines.push(`  ${ACTION_LABEL[change.action]} ${change.path}${mark}`);
 	}
 	if (ordered.length > maxLines) lines.push(`  … and ${ordered.length - maxLines} more`);
-	if (outside > 0) {
+	if (outside.length > 0) {
 		lines.push(
-			`${outside} ${outside === 1 ? "file was" : "files were"} changed outside Pi since its last snapshot. An undo snapshot is taken first (/rewind undo).`,
+			`${outside.length} ${outside.length === 1 ? "file was" : "files were"} changed outside Pi since its last snapshot. An undo snapshot is taken first (/rewind undo).`,
 		);
 	} else {
 		lines.push("An undo snapshot is taken first (/rewind undo).");
