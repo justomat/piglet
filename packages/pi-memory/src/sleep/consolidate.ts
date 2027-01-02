@@ -198,6 +198,15 @@ async function existingPool(deps: DistillDependencies, origin: string): Promise<
 	return lines.join("\n");
 }
 
+export function summarizeIngest(results: readonly IngestResult[]): IngestResult {
+	return {
+		proposals: results.reduce((sum, result) => sum + result.proposals, 0),
+		accepted: results.reduce((sum, result) => sum + result.accepted, 0),
+		refused: results.flatMap(result => result.refused),
+		accepted_ids: results.flatMap(result => result.accepted_ids),
+	};
+}
+
 async function ingestRecords(deps: Pick<DistillDependencies, "addCandidate">, proposals: readonly Proposal[],
 	session: string, cwd: string, honorProvenance: boolean): Promise<IngestResult> {
 	const refused: IngestResult["refused"] = [], accepted_ids: string[] = [];
@@ -247,8 +256,7 @@ async function consolidateProject(deps: DistillDependencies, rows: BufferRecord[
 	const consumed = stdout.proposals > 0 || /^no proposals\.?$/i.test(answer.trim());
 	const pending = await ingestPending(deps, { session, cwd: origin, env: options.env });
 	return {
-		proposals: stdout.proposals + pending.proposals, accepted: stdout.accepted + pending.accepted,
-		refused: [...stdout.refused, ...pending.refused], accepted_ids: [...stdout.accepted_ids, ...pending.accepted_ids],
+		...summarizeIngest([stdout, pending]),
 		consumed, parse: { mode, blocks: blocks.length },
 		...(!consumed ? { warn: "the model answered, but no block matched the proposal contract" } : {}),
 		llm_exit: response.exit, llm_tail: redactedTail(answer),
@@ -291,10 +299,7 @@ export async function distill(deps: DistillDependencies, options: DistillOptions
 	}
 	const result = results.length === 1 ? results[0].result : {
 		ok: results.every(({ result }) => result.ok !== false),
-		proposals: results.reduce((sum, { result }) => sum + result.proposals, 0),
-		accepted: results.reduce((sum, { result }) => sum + result.accepted, 0),
-		refused: results.flatMap(({ result }) => result.refused),
-		accepted_ids: results.flatMap(({ result }) => result.accepted_ids),
+		...summarizeIngest(results.map(({ result }) => result)),
 		llm_exit: null, consumed: completed.size > 0,
 		per_project: results.map(({ result, ...project }) => ({ ...result, ...project })),
 	};

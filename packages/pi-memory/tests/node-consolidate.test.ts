@@ -6,7 +6,7 @@ import { archiveSnapshot, readBuffer, type BufferRecord } from "../src/sleep/sto
 import { addCandidate, listCandidates } from "../src/sleep/store/index.js";
 import {
 	BUFFER_WINDOW, PROPOSAL_SEP, bufferCwd, bufferProjects, distill, hoursSince, parseProposal,
-	parseStdout, runSleep, sleepGate, splitBlocks, urgency, type ModelResult, type SleepDependencies,
+	parseStdout, runSleep, sleepGate, splitBlocks, summarizeIngest, urgency, type ModelResult, type SleepDependencies,
 } from "../src/sleep/consolidate.js";
 import { readSleepkitFixture } from "./sleepkit-fixtures.js";
 
@@ -96,6 +96,22 @@ describe("Sleep proposal parser", () => {
 });
 
 describe("Sleep distill", () => {
+	it("summarizeIngest has an empty identity and preserves order across groupings", () => {
+		const batch = (id: string) => ({
+			proposals: 2, accepted: 1, refused: [{ body: id, result: "duplicate" }], accepted_ids: [id],
+		});
+		const a = batch("z"), b = batch("a"), c = batch("m");
+		const empty = summarizeIngest([]);
+		expect(summarizeIngest([empty, a])).toEqual(a);
+		expect(summarizeIngest([a, empty])).toEqual(a);
+		const total = summarizeIngest([a, b, c]);
+		expect(total).toEqual({
+			proposals: 6, accepted: 3, refused: [a.refused[0], b.refused[0], c.refused[0]], accepted_ids: ["z", "a", "m"],
+		});
+		expect(summarizeIngest([summarizeIngest([a, b]), c])).toEqual(total);
+		expect(summarizeIngest([a, summarizeIngest([b, c])])).toEqual(total);
+	});
+
 	it("matches recorded Python mixed-project reports, prompts and archive selection", async () => {
 		const f = fixture();
 		const rows = [observation("first", f.projectA), observation("second", f.projectB),
