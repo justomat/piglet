@@ -167,8 +167,7 @@ export function measureContextFiles(
 /** Skills Pi lists in `<available_skills>`; counted only when the skill entry is in the prompt. */
 export function measureSkills(systemPrompt: string, skills: ContextReportInput["skills"]): SkillUsage[] {
 	return skills
-		.filter((skill) => !skill.disableModelInvocation)
-		.filter((skill) => systemPrompt.includes(`<name>${escapeXml(skill.name)}</name>`))
+		.filter((skill) => !skill.disableModelInvocation && systemPrompt.includes(`<name>${escapeXml(skill.name)}</name>`))
 		.map((skill) => ({
 			name: skill.name,
 			path: skill.filePath,
