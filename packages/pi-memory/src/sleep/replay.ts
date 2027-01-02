@@ -1,13 +1,18 @@
 import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { sleepRoot } from "./paths.js";
+import { resolveSleepRoot } from "./settings.js";
 import { descending, sleepHome, type Environment } from "./records.js";
 import { isPipelinePayload, maskTargets, quarantineReason } from "./safety.js";
 import { readState } from "./store/index.js";
 import { asciiTokens, overlapCount } from "./tokens.js";
 
-export const DEFAULT_REPLAY_TASKS = path.join(sleepRoot, "replay", "tasks.json");
-const systemPromptFile = path.join(sleepRoot, "prompts", "replay-task.md");
+export function replayPaths(env: Environment = process.env) {
+	const root = resolveSleepRoot(env);
+	return {
+		tasks: path.join(root, "replay", "tasks.json"),
+		systemPromptFile: path.join(root, "prompts", "replay-task.md"),
+	};
+}
 const allowedTools = Object.freeze(["Read", "Glob", "Grep"] as const);
 const contextBytes = 24 * 1024;
 
@@ -100,7 +105,7 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(v => typeof v === "string");
 const optionalString = (value: unknown): value is string | undefined => value === undefined || typeof value === "string";
 
-export async function loadReplayTasks(file = DEFAULT_REPLAY_TASKS): Promise<ReplayTask[]> {
+export async function loadReplayTasks(file = replayPaths().tasks): Promise<ReplayTask[]> {
 	const data: unknown = JSON.parse(await readFile(file, "utf8"));
 	const tasks = Array.isArray(data) ? data : isObject(data) ? data.tasks : undefined;
 	if (!Array.isArray(tasks)) throw new Error("Replay tasks must be an array or an object containing a tasks array");
@@ -280,9 +285,9 @@ function fileStamp(now: Date, separated: boolean): string {
 }
 
 export async function runReplay(tasks: readonly ReplayTask[], { runModel, contextSource }: ReplayDependencies,
-	options: ReplayOptions & ReplayOutputOptions = {}): Promise<ReplayReport> {
+	options: ReplayOptions & ReplayOutputOptions & { systemPromptFile?: string } = {}): Promise<ReplayReport> {
 	const plan = planReplay(tasks, options);
-	const { home = sleepHome(), now = () => new Date() } = options;
+	const { home = sleepHome(), now = () => new Date(), systemPromptFile = replayPaths().systemPromptFile } = options;
 	const candidates = await contextSource();
 	const rows: ReplayRow[] = [];
 	const tally: VerdictTally = {};

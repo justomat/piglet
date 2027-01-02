@@ -1,11 +1,10 @@
 import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { parseArgs } from "node:util";
 import { capture, kinds } from "./capture.js";
 import { distill, runSleep } from "./consolidate.js";
 import { dreamStore } from "./dream-store.js";
 import { runPiModel } from "./model.js";
-import { loadReplayTasks, planReplay, readReplayState, renderReplayPlan, replayDue, replayQualityLine, runReplay, summarizeReplayQuality, writeReplayReport } from "./replay.js";
+import { loadReplayTasks, planReplay, readReplayState, renderReplayPlan, replayDue, replayPaths, replayQualityLine, runReplay, summarizeReplayQuality, writeReplayReport } from "./replay.js";
 import { resolveSleepRoot, withSleepSettings } from "./settings.js";
 import { doctor, formatDoctor } from "./hygiene.js";
 import { provisionalContext } from "./inject.js";
@@ -87,7 +86,8 @@ export async function cli(argv: readonly string[], { env = process.env, cwd = pr
 		const sleepOptions = () => ({ env, model, dryRun, session: str("session"), force: flag("force"), budgetUsd: number("budget", 1), minRecords: number("min-records", 3), minIntervalHours: number("min-interval", 6), minUrgency: flag("no-doctor-gate") ? 0 : number("min-urgency", 2) });
 		const minePass = (minSessions: number) => dryRun ? mine({ env, minSessions, dryRun }) : mine({ env, minSessions, addCandidate: input => addCandidate(input, env, cwd) });
 		const replayPass = async (taskPath: string | undefined, limit: number, budget: number, live: boolean) => {
-			const tasks = await loadReplayTasks(taskPath || path.join(resolveSleepRoot(env), "replay", "tasks.json"));
+			const paths = replayPaths(env);
+			const tasks = await loadReplayTasks(taskPath || paths.tasks);
 			const replayOptions = { limit, budget, model };
 			if (!live) return { plan: renderReplayPlan(planReplay(tasks, replayOptions)) };
 			const report = await runReplay(tasks, {
@@ -100,7 +100,7 @@ export async function cli(argv: readonly string[], { env = process.env, cwd = pr
 					return { ...result, json: events.length ? events : undefined };
 				},
 				contextSource: async () => (await listCandidates("provisional", env, cwd)).map(row => ({ id: row.id, body: row.body, ts: row.meta.get("ts"), source: row.meta.get("source"), trust: row.meta.get("trust") })),
-			}, replayOptions);
+			}, { ...replayOptions, systemPromptFile: paths.systemPromptFile });
 			const file = await writeReplayReport(report, { home: sleepHome(env) });
 			if (!report.samples) return { skipped: true, reason: "no runnable replay tasks", file, report };
 			if (!report.complete_pairs) return { failed: true, reason: `no complete replay pair: ${report.answered}/${report.samples} arms answered`, file, report };

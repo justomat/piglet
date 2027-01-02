@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +23,27 @@ const candidate = { id: "hint", body: "The proxy idle timeout limits long stream
 let home: string;
 beforeEach(async () => { home = await mkdtemp(path.join(tmpdir(), "piglet-node-replay-")); });
 afterEach(async () => { await rm(home, { recursive: true, force: true }); });
+
+it("resolves tasks and pins the prompt to the repo at replay start", async () => {
+	await mkdir(path.join(home, "replay"));
+	await writeFile(path.join(home, "replay", "tasks.json"), JSON.stringify([task]));
+	vi.stubEnv("SLEEP_REPO", home);
+	try {
+		const tasks = await loadReplayTasks();
+		expect(tasks).toEqual([task]);
+		const runModel = vi.fn((_request: ReplayModelRequest) => ({ exit: 0, stdout: hit }));
+		await runReplay(tasks, { runModel, contextSource: () => {
+			vi.stubEnv("SLEEP_REPO", path.join(home, "next"));
+			return [candidate];
+		} }, { home, now });
+		expect(runModel).toHaveBeenCalledTimes(2);
+		for (const [request] of runModel.mock.calls) {
+			expect(request.systemPromptFile).toBe(path.join(home, "prompts", "replay-task.md"));
+		}
+	} finally {
+		vi.unstubAllEnvs();
+	}
+});
 
 it("loadReplayTasks accepts both task documents; planReplay quarantines before the limit and never writes", async () => {
 	const file = path.join(home, "tasks.json");
