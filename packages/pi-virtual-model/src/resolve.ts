@@ -91,7 +91,9 @@ export function discoverFamilies<T extends ModelLike>(models: readonly T[], opti
 	for (const model of latestCandidates(models, options)) {
 		const family = familyOf(model);
 		if (!family) continue;
-		groups.set(family, [...(groups.get(family) ?? []), model]);
+		const members = groups.get(family);
+		if (members) members.push(model);
+		else groups.set(family, [model]);
 	}
 	return [...groups.entries()]
 		.filter(([, members]) => members.length >= minMembers)
