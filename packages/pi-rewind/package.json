@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-rewind",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claude Code /rewind for Pi: file snapshots at every turn, restored from /tree, /fork and /clone. Works in git and non-git folders without touching the project's .git",
   "type": "module",
   "license": "MIT",

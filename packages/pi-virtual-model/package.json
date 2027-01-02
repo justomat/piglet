@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-virtual-model",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Pi extension that adds virtual models: <family>-latest for every model family, plus config-defined routing models.",
   "type": "module",
   "keywords": [

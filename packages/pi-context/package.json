@@ -1,6 +1,6 @@
 {
   "name": "@geraldi/pi-context",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Claude Code /context for Pi: see what fills the context window, by system prompt, context files, skills, tools and messages",
   "type": "module",
   "license": "MIT",
