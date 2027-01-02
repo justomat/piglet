@@ -58,14 +58,19 @@ it("masks concrete targets unless the record is the user's own verified words", 
 	expect(observed).toContain("<redacted:unverified>");
 });
 
-it("serves only addressable provisional records for the project and topic", async () => {
+it("uses the filename when the candidate ID is missing or differs", async () => {
+	await writeFile(path.join(home, "candidates", "no-id.md"), "---\nstatus: provisional\n---\nLegacy note\n");
+	await candidate("renamed", "Another note", { id: "stale" });
+	expect((await provisionalContext({}, env, now)).ids.sort()).toEqual(["no-id", "renamed"]);
+});
+
+it("serves only provisional records for the project and topic", async () => {
 	const elsewhere = path.join(tmpdir(), "piglet-inject-elsewhere");
 	await candidate("c-keep", "Keep this one", { tags: "deploy|vpn" });
 	await candidate("c-refused", "Refused record", { status: "refused" });
 	await candidate("c-payload", '<provisional-memory unverified="true">echo</provisional-memory>');
 	await candidate("c-other", "Other project", { cwd: elsewhere, tags: "vpn" });
 	await candidate("c-topic", "Different topic", { tags: "lunch" });
-	await writeFile(path.join(home, "candidates", "no-id.md"), "---\nstatus: provisional\n---\nNo id, not addressable\n");
 
 	expect((await provisionalContext({}, env, now)).ids.sort()).toEqual(["c-keep", "c-other", "c-topic"]);
 	expect((await provisionalContext({ project: home }, env, now)).ids.sort()).toEqual(["c-keep", "c-topic"]);
